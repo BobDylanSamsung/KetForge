@@ -10,7 +10,7 @@ Toolchain at planning time: rustc/cargo 1.100.1, Python 3.14.4. `uv`, `maturin`,
   - **Changes:** core is a plain lib with no PyO3 dependency; one trivial function and a unit test so the harness runs.
   - **Gotchas:** keep PyO3 out of core so the compiler enforces the boundary.
 
-- [ ] S2: `ketforge-py` PyO3 crate, `pyproject.toml` and Python package. Done when `uv run maturin develop && uv run python -c "import ketforge"` succeeds.
+- [x] S2: `ketforge-py` PyO3 crate, `pyproject.toml` and Python package. Done when `uv run maturin develop && uv run python -c "import ketforge"` succeeds.
   - **Files:** `crates/ketforge-py/{Cargo.toml,src/lib.rs}` (cdylib, `#[pymodule] _ketforge`, depends on `ketforge-core`), `pyproject.toml` (maturin backend, `python-source = "python"`, `module-name = "ketforge._ketforge"`, dev group: pytest, ruff, numpy), `python/ketforge/__init__.py`, `tests/test_import.py`.
   - **Changes:** the module exposes only a trivial value to prove the import path; no `Circuit` yet.
   - **Tests:** `test_import.py` imports `ketforge` and calls the trivial function.
