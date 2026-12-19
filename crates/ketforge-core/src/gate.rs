@@ -17,4 +17,49 @@ impl Gate {
         let h = Complex64::new(std::f64::consts::FRAC_1_SQRT_2, 0.0);
         Gate::new([[h, h], [h, -h]])
     }
+
+    /// Pauli-X (NOT) gate.
+    pub fn x() -> Gate {
+        todo!()
+    }
+
+    /// Pauli-Y gate.
+    pub fn y() -> Gate {
+        todo!()
+    }
+
+    /// Pauli-Z gate.
+    pub fn z() -> Gate {
+        todo!()
+    }
+
+    /// Phase gate `diag(1, i)`.
+    pub fn s() -> Gate {
+        todo!()
+    }
+
+    /// `diag(1, e^(i*pi/4))`.
+    pub fn t() -> Gate {
+        todo!()
+    }
+
+    /// `diag(1, e^(i*theta))`.
+    pub fn phase(_theta: f64) -> Gate {
+        todo!()
+    }
+
+    /// Rotation `exp(-i*theta*X/2)`.
+    pub fn rx(_theta: f64) -> Gate {
+        todo!()
+    }
+
+    /// Rotation `exp(-i*theta*Y/2)`.
+    pub fn ry(_theta: f64) -> Gate {
+        todo!()
+    }
+
+    /// Rotation `exp(-i*theta*Z/2)`.
+    pub fn rz(_theta: f64) -> Gate {
+        todo!()
+    }
 }

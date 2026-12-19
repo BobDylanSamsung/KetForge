@@ -4,7 +4,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 
 - [ ] S1 (RED, core, gates): Tests plus compiling stubs. Satisfies R1, R2, R3. Done when tests are reviewed and `cargo test -p ketforge-core` compiles with the new tests failing.
   - **Status:** written and failing (16 new cases fail with `todo!()`), awaiting review. Not yet committed.
-  - **Files:** `crates/ketforge-core/src/gate.rs` (`x, y, z, s, t, phase(theta), rx, ry, rz`, `todo!()`), `circuit.rs` (matching methods, `todo!()`), `error.rs` (`NonFiniteValue`, see `log.md`), `tests/circuit.rs`.
+  - **Files:** `crates/ketforge-core/src/gate.rs` (`x, y, z, s, t, phase(theta), rx, ry, rz`, `todo!()`), `circuit.rs` (matching methods, `todo!()`), `error.rs` (`NonFiniteValue`, see `log.md`), `tests/gates.rs` (new; shared helpers in `tests/common/mod.rs`), `tests/circuit.rs` (gate tests moved out).
   - **Tests:** Y, Z, S, T on `|+>` against known states; `x(1)` on 3 qubits gives index 2; `phase(0.7)` on `|+>`; Rx and Ry on `|0>` and `|+>`, Rz on `|+>`, against closed forms at theta 0.7; `y(2)` on 2 qubits gives `QubitOutOfRange` and leaves the state unchanged; NaN theta gives `NonFiniteValue` for each of phase, rx, ry, rz.
 - [ ] S2 (GREEN, core): Implement. Satisfies R1-R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
   - Matrices with `Complex64::from_polar`; rename the `_`-prefixed stub parameters; add private `Circuit::push` (range check) and move `h`'s check into it; theta finiteness check shared by the four parametrised methods.

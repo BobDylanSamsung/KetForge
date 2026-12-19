@@ -12,6 +12,8 @@ pub enum Error {
     QubitOutOfRange { qubit: usize, n_qubits: usize },
     /// A state length is not a power of two (at least 2).
     InvalidStateLength { len: usize },
+    /// A gate parameter is NaN or infinite.
+    NonFiniteValue,
 }
 
 impl fmt::Display for Error {
@@ -27,6 +29,7 @@ impl fmt::Display for Error {
             Error::InvalidStateLength { len } => {
                 write!(f, "state length {len} is not a power of two of at least 2")
             }
+            Error::NonFiniteValue => write!(f, "gate parameters must be finite"),
         }
     }
 }

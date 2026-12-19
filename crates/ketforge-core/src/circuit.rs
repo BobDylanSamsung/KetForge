@@ -36,6 +36,51 @@ impl Circuit {
         Ok(())
     }
 
+    /// Appends a Pauli-X gate on `target`, leaving the circuit unchanged on error.
+    pub fn x(&mut self, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a Pauli-Y gate on `target`, leaving the circuit unchanged on error.
+    pub fn y(&mut self, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a Pauli-Z gate on `target`, leaving the circuit unchanged on error.
+    pub fn z(&mut self, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a S gate on `target`, leaving the circuit unchanged on error.
+    pub fn s(&mut self, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a T gate on `target`, leaving the circuit unchanged on error.
+    pub fn t(&mut self, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a phase gate by `theta` on `target`; `theta` must be finite.
+    pub fn phase(&mut self, _target: usize, _theta: f64) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a X-rotation gate by `theta` on `target`; `theta` must be finite.
+    pub fn rx(&mut self, _target: usize, _theta: f64) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a Y-rotation gate by `theta` on `target`; `theta` must be finite.
+    pub fn ry(&mut self, _target: usize, _theta: f64) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a Z-rotation gate by `theta` on `target`; `theta` must be finite.
+    pub fn rz(&mut self, _target: usize, _theta: f64) -> Result<(), Error> {
+        todo!()
+    }
+
     /// Runs the circuit on `|0...0>`.
     pub fn statevector(&self) -> StateVector {
         let mut state = StateVector::zero(self.n_qubits).expect("qubit count validated in new");
