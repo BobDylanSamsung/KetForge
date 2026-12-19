@@ -4,7 +4,7 @@ Work package 0.1 of `docs/IMPLEMENTATION_PLAN.md`; layout per `docs/ARCHITECTURE
 
 Toolchain at planning time: rustc/cargo 1.100.1, Python 3.14.4. `uv`, `maturin`, `ruff`, `pytest` not installed.
 
-- [ ] S1: Cargo workspace and `ketforge-core` with a smoke test. Done when `cargo test -p ketforge-core` passes.
+- [x] S1: Cargo workspace and `ketforge-core` with a smoke test. Done when `cargo test -p ketforge-core` passes.
   - Install `uv` (user-level) and use it for `maturin` via `uv tool` or the dev group.
   - **Files:** `Cargo.toml` (workspace, members `crates/*`, resolver 2), `rust-toolchain.toml`, `.gitignore` (target, .venv, `__pycache__`, `*.so`), `crates/ketforge-core/{Cargo.toml,src/lib.rs}`.
   - **Changes:** core is a plain lib with no PyO3 dependency; one trivial function and a unit test so the harness runs.
