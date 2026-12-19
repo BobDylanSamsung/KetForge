@@ -10,9 +10,22 @@ requires-python = ">=3.10"
 dependencies = ["numpy"]
 
 [dependency-groups]
-dev = ["maturin>=1.7,<2", "pytest", "ruff", "numpy"]
+dev = ["maturin>=1.7,<2", "mypy", "pytest", "ruff", "numpy"]
 
 [tool.maturin]
 manifest-path = "crates/ketforge-py/Cargo.toml"
 python-source = "python"
 module-name = "ketforge._ketforge"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+files = ["python", "tests"]
