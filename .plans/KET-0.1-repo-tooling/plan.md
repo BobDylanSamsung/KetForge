@@ -21,7 +21,7 @@ Toolchain at planning time: rustc/cargo 1.100.1, Python 3.14.4. `uv`, `maturin`,
   - Python: `uv run maturin develop` (prerequisite), `uv run ruff format --check`, `uv run ruff check`, `uv run mypy`, `uv run pytest`.
   - **Files:** `[tool.ruff]` and `[tool.pytest.ini_options]` in `pyproject.toml`.
 
-- [ ] S4: GitHub Actions CI. Done when `.github/workflows/ci.yml` runs the S3 commands, checked by local lint of the YAML; first real run happens on push.
+- [x] S4: GitHub Actions CI. Done when `.github/workflows/ci.yml` runs the S3 commands, checked by local lint of the YAML; first real run happens on push.
   - Two jobs or one job with steps: Rust checks, then `uv sync`, `maturin develop`, ruff, pytest.
   - **Gotchas:** cache cargo and uv; do not push or create a remote without asking.
 
