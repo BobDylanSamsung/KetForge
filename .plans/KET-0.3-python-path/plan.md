@@ -24,11 +24,11 @@ Work package 0.3 of `docs/IMPLEMENTATION_PLAN.md`. Test-first: write the tests a
 
 ## Steps
 
-- [ ] S1 (RED, core): Tests plus compiling stubs. Satisfies R2, R3. Done when the tests are reviewed and `cargo test -p ketforge-core` compiles with the new tests failing.
+- [x] S1 (RED, core): Tests plus compiling stubs. Satisfies R2, R3. Done when the tests are reviewed and `cargo test -p ketforge-core` compiles with the new tests failing.
   - **Files:** `crates/ketforge-core/src/circuit.rs` (new, `todo!()` stubs), `lib.rs` (`mod circuit; pub use circuit::Circuit;`), `crates/ketforge-core/tests/circuit.rs` (new, public API only, `rstest`).
   - **Stub signatures:** `Circuit::new(n) -> Result<Circuit, Error>`; `h(&mut self, target) -> Result<(), Error>`; `n_qubits()`; `statevector(&self) -> StateVector`.
   - **Tests:** `h` out of range errs with `QubitOutOfRange` and leaves `statevector` unchanged (R2); n=0 and n=29 rejected, message names 28 (R3); `h(0)` on 1 qubit gives [1/√2, 1/√2]; `h(1)` on 3 qubits is nonzero only at indices 0 and 2; two `h` on the same qubit give back the zero state.
-- [ ] S2 (GREEN, core): Implement. Satisfies R2, R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
+- [x] S2 (GREEN, core): Implement. Satisfies R2, R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
   - Private `ops: Vec<(Gate, usize)>`; `new` validates the count by reusing the `StateVector::zero` limit logic (no duplicate constant, no allocation); `h` checks range before pushing; `statevector` builds the zero state and applies each op, with an `expect` stating the validated-input invariant. Do not edit tests to pass.
 - [ ] S3 (RED, Python): Tests plus compiling stubs. Satisfies R1-R4, R6. Done when the tests are reviewed and `just python` builds, with the new tests failing and ruff/mypy clean.
   - **Files:** `crates/ketforge-py/Cargo.toml` (+`numpy` crate; check the release supporting pyo3 0.30 and Python 3.14, else stop and log), `crates/ketforge-py/src/lib.rs` (`#[pyclass] Circuit`, `statevector`, `todo!()` bodies), `python/ketforge/{__init__.py,_ketforge.pyi}` (final signatures, hand-written), `pyproject.toml` (dev group +`qiskit`; `uv lock`), `tests/test_circuit.py`, `tests/test_statevector.py`.
