@@ -16,9 +16,9 @@ Toolchain at planning time: rustc/cargo 1.100.1, Python 3.14.4. `uv`, `maturin`,
   - **Tests:** `test_import.py` imports `ketforge` and calls the trivial function.
   - **Gotchas:** Python 3.14 may need a recent PyO3; check its supported versions, and set `PYO3_USE_ABI3_FORWARD_COMPATIBILITY` only as a last resort. Build is broken until the pyproject matches the crate name.
 
-- [ ] S3: Format, lint and test commands all pass locally. Done when every command below exits 0.
+- [x] S3: Format, lint and test commands all pass locally. Done when every command below exits 0.
   - Rust: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
-  - Python: `uv run maturin develop` (prerequisite), `uv run ruff format --check`, `uv run ruff check`, `uv run pytest`.
+  - Python: `uv run maturin develop` (prerequisite), `uv run ruff format --check`, `uv run ruff check`, `uv run mypy`, `uv run pytest`.
   - **Files:** `[tool.ruff]` and `[tool.pytest.ini_options]` in `pyproject.toml`.
 
 - [ ] S4: GitHub Actions CI. Done when `.github/workflows/ci.yml` runs the S3 commands, checked by local lint of the YAML; first real run happens on push.
