@@ -3,3 +3,10 @@ name = "ketforge-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+
+[dependencies]
+num-complex = "0.4"
+
+[dev-dependencies]
+rstest = "0.29.1"
+rstest_reuse = "0.7.2"

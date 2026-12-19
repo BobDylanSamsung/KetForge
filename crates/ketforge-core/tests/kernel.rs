@@ -1,0 +1,251 @@
+use ketforge_core::{Complex64, Error, Gate, MAX_QUBITS, StateVector};
+use rstest::rstest;
+use rstest_reuse::{self, *};
+
+const TOLERANCE: f64 = 1e-12;
+
+/// Qubit counts and targets covering each distinct shape of the kernel loop:
+/// a single pair (1 qubit), the lowest target (stride 1), the highest target
+/// (one block), and a middle target (several blocks and stride > 1).
+#[template]
+#[rstest]
+#[case::one_qubit_target_0(1, 0)]
+#[case::two_qubits_target_0(2, 0)]
+#[case::two_qubits_target_1(2, 1)]
+#[case::three_qubits_target_0(3, 0)]
+#[case::three_qubits_target_1(3, 1)]
+#[case::three_qubits_target_2(3, 2)]
+fn qubit_count_and_target_shapes(#[case] n_qubits: usize, #[case] target_qubit: usize) {}
+
+fn complex(real_part: f64, imaginary_part: f64) -> Complex64 {
+    Complex64::new(real_part, imaginary_part)
+}
+
+fn real(value: f64) -> Complex64 {
+    complex(value, 0.0)
+}
+
+/// Builds a normalised state with distinct, asymmetric amplitudes so that any
+/// index mix-up changes the result.
+fn test_state(n_qubits: usize) -> StateVector {
+    let mut amplitudes: Vec<Complex64> = (0..1usize << n_qubits)
+        .map(|index| complex(1.0 + index as f64, 0.5 * (index * index) as f64 - 1.0))
+        .collect();
+    let norm = norm_sqr(&amplitudes).sqrt();
+    amplitudes
+        .iter_mut()
+        .for_each(|amplitude| *amplitude /= norm);
+    StateVector::from_amplitudes(amplitudes).unwrap()
+}
+
+fn norm_sqr(state: &[Complex64]) -> f64 {
+    state.iter().map(|amplitude| amplitude.norm_sqr()).sum()
+}
+
+fn assert_states_close(actual: &[Complex64], expected: &[Complex64]) {
+    assert_eq!(actual.len(), expected.len());
+    for (index, (actual_amplitude, expected_amplitude)) in actual.iter().zip(expected).enumerate() {
+        assert!(
+            (actual_amplitude - expected_amplitude).norm() < TOLERANCE,
+            "index {index}: got {actual_amplitude}, expected {expected_amplitude}"
+        );
+    }
+}
+
+/// Independent reference: builds the full 2^n x 2^n matrix
+/// `I x ... x gate_matrix x ... x I` (gate on `target_qubit`) with Kronecker
+/// products, then multiplies it with the state.
+///
+/// Qubit 0 is the least-significant bit, so the leftmost Kronecker factor is
+/// the highest qubit.
+fn apply_via_kronecker_product(
+    gate_matrix: [[Complex64; 2]; 2],
+    target_qubit: usize,
+    state: &[Complex64],
+) -> Vec<Complex64> {
+    let n_qubits = state.len().trailing_zeros() as usize;
+    let identity = [[real(1.0), real(0.0)], [real(0.0), real(1.0)]];
+
+    let mut full_matrix = vec![vec![real(1.0)]];
+    for qubit in (0..n_qubits).rev() {
+        let factor = if qubit == target_qubit {
+            gate_matrix
+        } else {
+            identity
+        };
+        let size = full_matrix.len();
+        let mut enlarged = vec![vec![real(0.0); size * 2]; size * 2];
+        for (row, matrix_row) in full_matrix.iter().enumerate() {
+            for (column, &entry) in matrix_row.iter().enumerate() {
+                for factor_row in 0..2 {
+                    for factor_column in 0..2 {
+                        enlarged[row * 2 + factor_row][column * 2 + factor_column] =
+                            entry * factor[factor_row][factor_column];
+                    }
+                }
+            }
+        }
+        full_matrix = enlarged;
+    }
+
+    full_matrix
+        .iter()
+        .map(|matrix_row| {
+            matrix_row
+                .iter()
+                .zip(state)
+                .map(|(entry, amplitude)| entry * amplitude)
+                .sum()
+        })
+        .collect()
+}
+
+/// A fresh n-qubit register is |0...0>: amplitude 1 at index 0, zero elsewhere.
+#[rstest]
+fn zero_state_has_amplitude_one_at_index_zero_and_zero_elsewhere(
+    #[values(1, 2, 3, 4)] n_qubits: usize,
+) {
+    let expected_length = 1 << n_qubits;
+
+    let state = StateVector::zero(n_qubits).unwrap();
+
+    assert_eq!(state.n_qubits(), n_qubits);
+    assert_eq!(state.amplitudes().len(), expected_length);
+    assert_eq!(state.amplitudes()[0], real(1.0));
+    assert!(
+        state.amplitudes()[1..]
+            .iter()
+            .all(|amplitude| *amplitude == real(0.0))
+    );
+}
+
+/// A register with no qubits is rejected.
+#[test]
+fn zero_state_rejects_zero_qubits() {
+    let n_qubits = 0;
+
+    let result = StateVector::zero(n_qubits);
+
+    assert_eq!(result, Err(Error::InvalidQubitCount));
+}
+
+/// Asking for more than the qubit limit fails with an error that names the limit.
+#[test]
+fn zero_state_rejects_more_qubits_than_the_limit_and_names_the_limit() {
+    let n_qubits = MAX_QUBITS + 1;
+
+    let error = StateVector::zero(n_qubits).unwrap_err();
+
+    assert_eq!(
+        error,
+        Error::TooManyQubits {
+            requested: 29,
+            max: 28
+        }
+    );
+    assert!(error.to_string().contains("28"));
+}
+
+/// An asymmetric unitary matrix (a rotation) applied to a general state agrees
+/// with a dense Kronecker-product matrix built independently in the test.
+/// Hadamard and X are symmetric, so only this test would catch swapped
+/// off-diagonal entries.
+#[apply(qubit_count_and_target_shapes)]
+fn custom_gate_matches_dense_kronecker_product_reference(n_qubits: usize, target_qubit: usize) {
+    let matrix = [[real(0.6), real(-0.8)], [real(0.8), real(0.6)]];
+    let input = test_state(n_qubits);
+    let mut state = input.clone();
+    let expected = apply_via_kronecker_product(matrix, target_qubit, input.amplitudes());
+
+    state.apply(&Gate::new(matrix, target_qubit)).unwrap();
+
+    assert_states_close(state.amplitudes(), &expected);
+}
+
+/// An X gate on the target qubit moves every amplitude to the index with the
+/// target bit flipped (qubit 0 is the least-significant bit).
+#[apply(qubit_count_and_target_shapes)]
+fn x_gate_flips_the_target_bit_of_every_basis_state_index(n_qubits: usize, target_qubit: usize) {
+    let pauli_x = [[real(0.0), real(1.0)], [real(1.0), real(0.0)]];
+    let input = test_state(n_qubits);
+    let mut state = input.clone();
+    let target_bit = 1usize << target_qubit;
+    let expected: Vec<Complex64> = (0..input.amplitudes().len())
+        .map(|index| input.amplitudes()[index ^ target_bit])
+        .collect();
+
+    state.apply(&Gate::new(pauli_x, target_qubit)).unwrap();
+
+    assert_eq!(state.amplitudes(), expected.as_slice());
+}
+
+/// Hadamard on the zero state gives amplitude 1/sqrt(2) at index 0 and at
+/// index 2^target.
+#[apply(qubit_count_and_target_shapes)]
+fn hadamard_on_zero_state_splits_amplitude_between_index_0_and_2_to_the_target(
+    n_qubits: usize,
+    target_qubit: usize,
+) {
+    let one_over_sqrt_2 = std::f64::consts::FRAC_1_SQRT_2;
+    let mut state = StateVector::zero(n_qubits).unwrap();
+    let mut expected = vec![real(0.0); 1 << n_qubits];
+    expected[0] = real(one_over_sqrt_2);
+    expected[1 << target_qubit] = real(one_over_sqrt_2);
+
+    state.apply(&Gate::hadamard(target_qubit)).unwrap();
+
+    assert_states_close(state.amplitudes(), &expected);
+}
+
+/// Applying Hadamard twice on the same qubit restores the original state.
+#[apply(qubit_count_and_target_shapes)]
+fn hadamard_applied_twice_restores_the_original_state(n_qubits: usize, target_qubit: usize) {
+    let input = test_state(n_qubits);
+    let mut state = input.clone();
+
+    state.apply(&Gate::hadamard(target_qubit)).unwrap();
+    state.apply(&Gate::hadamard(target_qubit)).unwrap();
+
+    assert_states_close(state.amplitudes(), input.amplitudes());
+}
+
+/// A target qubit beyond the register size is an error and the state is untouched.
+#[test]
+fn gate_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
+    let input = test_state(3);
+    let mut state = input.clone();
+
+    let error = state.apply(&Gate::hadamard(3)).unwrap_err();
+
+    assert_eq!(
+        error,
+        Error::QubitOutOfRange {
+            qubit: 3,
+            n_qubits: 3
+        }
+    );
+    assert_eq!(state, input);
+}
+
+/// Amplitudes whose length is a power of two become a state with the matching qubit count.
+#[rstest]
+fn state_from_amplitudes_keeps_the_amplitudes_and_infers_the_qubit_count(
+    #[values(1, 2, 3, 4)] n_qubits: usize,
+) {
+    let amplitudes = vec![real(1.0); 1 << n_qubits];
+
+    let state = StateVector::from_amplitudes(amplitudes.clone()).unwrap();
+
+    assert_eq!(state.n_qubits(), n_qubits);
+    assert_eq!(state.amplitudes(), amplitudes.as_slice());
+}
+
+/// Amplitudes whose length is not a power of two (so not a qubit register) are rejected.
+#[rstest]
+fn state_from_amplitudes_rejects_a_non_power_of_two_length(#[values(0, 1, 3, 6)] length: usize) {
+    let amplitudes = vec![real(1.0); length];
+
+    let result = StateVector::from_amplitudes(amplitudes);
+
+    assert_eq!(result, Err(Error::InvalidStateLength { len: length }));
+}
