@@ -1,9 +1,11 @@
 //! Simulation core for KetForge. Has no Python dependency.
 
+mod circuit;
 mod error;
 mod gate;
 mod state_vector;
 
+pub use circuit::Circuit;
 pub use error::Error;
 pub use gate::Gate;
 pub use num_complex::Complex64;
