@@ -53,19 +53,30 @@ The core is a separate crate with no PyO3 dependency, so the compiler enforces t
 
 ### 4.3 Internal operation
 
-All initial gates share one representation:
+A `Gate` is a single-qubit 2x2 matrix and knows nothing about where it acts:
 
 ```rust
 struct Gate {
     matrix: [[Complex64; 2]; 2],
-    target: usize,
-    controls: Vec<usize>,
 }
 ```
 
-Named gates are constructors for this type. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
+Placement is passed separately: `StateVector::apply(&gate, target)`. Milestone 1 adds controls, either as an extra argument or as a placed-gate type holding `gate`, `target` and `controls`; circuits store that placed form.
+
+Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
 
 Introduce an `enum Op` only when a second kind of operation, such as mid-circuit measurement, is needed.
+
+A `StateVector` owns the amplitudes and always holds exactly 2^n of them, for 1 to 28 qubits:
+
+```rust
+struct StateVector {
+    amplitudes: Vec<Complex64>,
+    n_qubits: usize,
+}
+```
+
+`StateVector::zero(n)` builds `|0...0>`, `from_amplitudes` accepts any power-of-two length of at least 2, and `apply` updates the amplitudes in place, returning an error and leaving the state unchanged if the target is out of range.
 
 ### 4.4 Python boundary
 

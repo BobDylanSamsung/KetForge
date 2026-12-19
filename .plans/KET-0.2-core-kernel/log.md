@@ -5,8 +5,6 @@
 - Tests moved to `rstest` with a shared `rstest_reuse` template; redundant tests dropped (12 -> 9 functions, plus 2 for `from_amplitudes`).
 - `Error` marked `#[non_exhaustive]` so later milestones can add variants without breaking callers.
 
-## Open follow-ups for KET-0.2 (not decided; revisit at the trigger)
-Milestone 1 and 2 items are in `docs/NOTES.md`.
-- **`StateVector` in `ARCHITECTURE.md`** (trigger: after S2). The architecture diagram names `StateVector` but section 4.3 only describes `Gate`. Decide wording for a short `StateVector` section.
-- **Dependency check command** (trigger: S2). `cargo tree -p ketforge-core` includes dev-dependencies; decide whether the check should use `-e normal`.
-- **Large-n kernel test** (trigger: S2 review, or M5). Tests stop at 4 qubits, so a bug that only shows at larger n would pass. Decide whether to add a cheap norm-preservation test at around 10 qubits.
+- Deviation: `Gate` is matrix-only; the target moved to `StateVector::apply(&gate, target)` (D1, R3-R5, design block updated; tests and `ARCHITECTURE.md` §4.3, `LAYERS.md` updated). Reason: a gate is independent of the qubit it acts on; controls and a placed-gate type come in Milestone 1.
+
+- Resolved the follow-ups: added a `StateVector` section to `ARCHITECTURE.md` §4.3; the dependency check uses `cargo tree -e normal` so dev-dependencies are excluded; added a 10-qubit norm-preservation test.

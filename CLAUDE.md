@@ -6,7 +6,24 @@ Educational quantum-circuit state-vector simulator: a Rust core used through a P
 
 - Work on one work package at a time. Do not build features from later milestones.
 - Design before code: agree the concept, the smallest change, alternatives and tests first.
-- Do not change the agreed architecture silently. Record non-obvious decisions in `docs/NOTES.md`.
+- Do not change the agreed architecture silently. Record non-obvious decisions in `docs/DECISIONS.md`.
+
+## Where things go
+
+Each fact has one home; link to it by ID instead of restating it.
+
+| Content | File |
+|---|---|
+| Requirements, design, decisions and non-goals for the current work package | `.plans/<id>/spec.md` |
+| Steps and their status | `.plans/<id>/plan.md` |
+| Deviations and open questions during the current package | `.plans/<id>/log.md` |
+| Decisions that outlive the package (`DEC-nnn`, append-only) | `docs/DECISIONS.md` |
+| Deferred or future work (`BL-nnn`, needs a trigger and milestone) | `docs/BACKLOG.md` |
+| Target design of the whole system | `docs/ARCHITECTURE.md` |
+| Milestones and work packages | `docs/IMPLEMENTATION_PLAN.md` |
+| What each layer does | `docs/LAYERS.md` |
+
+Specs list out-of-scope items as one-line non-goals pointing at a `BL-nnn`. Closing a package means moving its remaining follow-ups to the backlog or deleting them.
 - `ketforge-core` must not depend on PyO3 or NumPy.
 - Little-endian qubit indexing everywhere: qubit 0 is the least-significant bit.
 - Keep `python/ketforge/_ketforge.pyi` in step with the functions exposed by `ketforge-py`.

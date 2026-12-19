@@ -124,6 +124,6 @@ Implement classical baselines first: analytical option pricing, Monte Carlo and 
 
 ## 11. Tracking
 
-Use commits and tests as the record of progress. For each non-obvious decision or lesson, add a short dated note to `docs/NOTES.md`: what was decided or learned, and why.
+Use commits and tests as the record of progress. For each non-obvious decision or lesson, add a dated entry to `docs/DECISIONS.md`: what was decided and why. Add deferred work to `docs/BACKLOG.md` with a trigger.
 
 **Project success** is a portfolio-quality, independently verifiable simulator with meaningful explanations of its mathematics, numerical behaviour, architecture and performance, not merely a large collection of features.

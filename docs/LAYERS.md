@@ -22,7 +22,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 **Purpose:** the simulator. It is the only place where quantum mechanics is computed.
 
 **Owns:**
-- Gates, as a 2×2 matrix plus a target qubit and optional controls.
+- Gates, as a 2×2 matrix; the target qubit (and later controls) are supplied when a gate is applied.
 - Circuit validation: qubit ranges, distinct targets and controls, unitarity, the qubit limit.
 - The state vector and the kernel that applies a gate to any target qubit.
 - Probabilities and seeded sampling.
