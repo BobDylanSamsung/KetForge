@@ -1,0 +1,18 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ketforge"
+version = "0.1.0"
+description = "Educational quantum-circuit state-vector simulator"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[dependency-groups]
+dev = ["maturin>=1.7,<2", "pytest", "ruff", "numpy"]
+
+[tool.maturin]
+manifest-path = "crates/ketforge-py/Cargo.toml"
+python-source = "python"
+module-name = "ketforge._ketforge"
