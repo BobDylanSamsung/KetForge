@@ -1,5 +1,14 @@
 //! Simulation core for KetForge. Has no Python dependency.
 
+mod error;
+mod gate;
+mod state_vector;
+
+pub use error::Error;
+pub use gate::Gate;
+pub use num_complex::Complex64;
+pub use state_vector::{MAX_QUBITS, StateVector};
+
 /// Returns the crate version.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
