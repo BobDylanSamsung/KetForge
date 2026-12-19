@@ -10,4 +10,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ketforge-core = { path = "../ketforge-core" }
+numpy = "0.30"
 pyo3 = { version = "0.30", features = ["extension-module"] }

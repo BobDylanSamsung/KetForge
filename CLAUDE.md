@@ -26,6 +26,8 @@ Each fact has one home; link to it by ID instead of restating it.
 Specs list out-of-scope items as one-line non-goals pointing at a `BL-nnn`. Closing a package means moving its remaining follow-ups to the backlog or deleting them.
 - `ketforge-core` must not depend on PyO3 or NumPy.
 - Little-endian qubit indexing everywhere: qubit 0 is the least-significant bit.
+- Tests: small, self-contained, one behaviour each, with a readable name that states it. Parameterise instead of looping or copying. Separate arrange, act and assert with blank lines. Add a one-line comment and `// Arrange` / `// Act` / `// Assert` markers (`#` in Python) only in longer tests where the blocks are not obvious.
+- Test necessity: before presenting tests, prune them yourself. Each test and each parameter case must catch a bug no other test catches; name that bug, and drop the case if you cannot. Use one case per branch or boundary. A layer tests only what it adds (the bindings test error mapping and array conversion, not range logic already tested in the core). Do not add a test that merely restates a lower layer or a reference oracle's result.
 - Keep `python/ketforge/_ketforge.pyi` in step with the functions exposed by `ketforge-py`.
 
 ## Commands

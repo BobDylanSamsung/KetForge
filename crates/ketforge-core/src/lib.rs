@@ -1,13 +1,17 @@
 //! Simulation core for KetForge. Has no Python dependency.
 
+mod circuit;
 mod error;
 mod gate;
+mod limits;
 mod state_vector;
 
+pub use circuit::Circuit;
 pub use error::Error;
 pub use gate::Gate;
+pub use limits::MAX_QUBITS;
 pub use num_complex::Complex64;
-pub use state_vector::{MAX_QUBITS, StateVector};
+pub use state_vector::StateVector;
 
 /// Returns the crate version.
 pub fn version() -> &'static str {

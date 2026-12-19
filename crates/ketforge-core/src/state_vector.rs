@@ -2,10 +2,7 @@ use num_complex::Complex64;
 
 use crate::error::Error;
 use crate::gate::Gate;
-
-/// Largest supported qubit count: 2^28 amplitudes x 16 bytes (`Complex64`) = 4 GiB.
-/// Each extra qubit doubles memory.
-pub const MAX_QUBITS: usize = 28;
+use crate::limits::check_qubit_count;
 
 /// A pure state of `n_qubits` qubits: always exactly 2^n amplitudes.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,15 +14,7 @@ pub struct StateVector {
 impl StateVector {
     /// Returns the `|0...0>` state of `n_qubits` qubits.
     pub fn zero(n_qubits: usize) -> Result<StateVector, Error> {
-        if n_qubits == 0 {
-            return Err(Error::InvalidQubitCount);
-        }
-        if n_qubits > MAX_QUBITS {
-            return Err(Error::TooManyQubits {
-                requested: n_qubits,
-                max: MAX_QUBITS,
-            });
-        }
+        check_qubit_count(n_qubits)?;
         let mut amplitudes = vec![Complex64::new(0.0, 0.0); 1 << n_qubits];
         amplitudes[0] = Complex64::new(1.0, 0.0);
         Ok(StateVector {
