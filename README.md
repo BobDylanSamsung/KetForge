@@ -2,7 +2,7 @@
 
 An educational quantum-circuit state-vector simulator. The simulation core is written in Rust and used through a Python interface. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-The project is at the tooling stage: the package builds and imports, and the simulator itself is not yet implemented.
+The simulator currently supports Hadamard gates on up to 28 qubits and returns the final state vector. More gates, sampling and algorithms follow the plan.
 
 ## Setup
 
@@ -10,8 +10,24 @@ Requires [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](
 
 ```sh
 just setup
-uv run python -c "import ketforge; print(ketforge.core_version())"
+uv run python examples/hadamard.py
 ```
+
+```python
+from ketforge import Circuit, statevector
+
+circuit = Circuit(1)
+circuit.h(0)
+statevector(circuit)  # array([0.70710678+0.j, 0.70710678+0.j]), dtype complex128
+```
+
+Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range qubit raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line.
+
+## Call path
+
+1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. The core validates each call, and core errors become `IndexError` (qubit out of range) or `ValueError`.
+2. `statevector(circuit)` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each gate in order.
+3. The bindings copy the amplitudes into a `complex128` NumPy array and return it.
 
 ## Checks
 
