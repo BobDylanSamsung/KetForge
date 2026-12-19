@@ -1,0 +1,148 @@
+# KetForge — System Architecture
+
+**Status:** Agreed initial architecture  
+**Purpose:** Document *what the system is*, component ownership, interfaces, and design decisions. Sequencing and work packages belong in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+
+## 1. Purpose and scope
+
+KetForge is an educational quantum-circuit simulation platform. Its first objective is a correct and understandable classical state-vector simulator, implemented in Rust and used through a readable Python interface. Later areas of study may include quantum algorithms, performance engineering, and quantitative finance.
+
+It is designed for project-based learning and a public engineering portfolio, not as a production quantum-computing service.
+
+## 2. Logical architecture
+
+```mermaid
+flowchart TB
+    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit, statevector, sample]
+    B --> S[Rust core crate: Gate, State, apply, sample]
+    S --> B
+    B --> O[NumPy arrays, dicts, Python exceptions]
+    O --> U
+    T[Analytical, NumPy Kronecker and Qiskit tests] -. validate .-> B
+    R[Rust unit tests] -. validate .-> S
+```
+
+Python and Rust execute **in the same process**. These are code boundaries, not services.
+
+## 3. Component responsibilities
+
+| Component | Owns | Does **not** own |
+|---|---|---|
+| Rust core crate | Gates, circuit validation, state vectors, gate application, probabilities, sampling | Python, PyO3 or NumPy types |
+| PyO3 crate | The Python-facing `Circuit`, type conversion, array exchange, mapping errors to exceptions | Numerical algorithms |
+| Python code | Experiments, analysis, plotting, algorithm examples | Gate execution or sampling |
+| Validation suite | Analytical assertions, NumPy reference calculation, Qiskit comparisons | Production behaviour |
+
+The core is a separate crate with no PyO3 dependency, so the compiler enforces the boundary and the core can be tested with plain `cargo test`.
+
+## 4. Design decisions
+
+### 4.1 Direction
+
+- **Simulator first.** Financial modelling is a possible later extension.
+- Build a small end-to-end slice, then extend one topic at a time.
+- Stay open to evolution without building speculative services or abstractions.
+
+### 4.2 Representation and execution
+
+- Use a **pure-state, state-vector simulator** with direct amplitude updates.
+- Represent amplitudes as Rust `Complex64`: two 64-bit floats, equivalent to NumPy **`complex128`**. NumPy's `complex64` is single precision and is not used.
+- Use **little-endian qubit indexing**, as Qiskit does: qubit 0 is the least-significant bit of a basis-state index.
+- Write the gate kernel for any target qubit `k` in an `n`-qubit state from the start. One qubit is simply the case `n = 1`.
+- Each execution is **stateless from the caller's perspective**: it starts a fresh run and returns a result.
+
+### 4.3 Internal operation
+
+All initial gates share one representation:
+
+```rust
+struct Gate {
+    matrix: [[Complex64; 2]; 2],
+    target: usize,
+    controls: Vec<usize>,
+}
+```
+
+Named gates are constructors for this type. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
+
+Introduce an `enum Op` only when a second kind of operation, such as mid-circuit measurement, is needed.
+
+### 4.4 Python boundary
+
+- `Circuit` is a Rust type exposed through **PyO3**. There is one circuit representation and no serialisation layer.
+- `statevector(circuit)` and `sample(circuit, shots, seed=None)` are separate functions. There is no simulator object until there is configuration for it to hold.
+- A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
+- State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
+- Release the GIL during execution.
+
+**Why not Protobuf?** It was considered and rejected. Both languages ship together in one process, so a wire format and schema evolution add code generation and conversion without a matching benefit. If circuit interchange becomes necessary, evaluate OpenQASM first.
+
+### 4.5 Gates and state preparation
+
+- Provide standard named gates as methods, such as `circuit.h(0)`.
+- Support arbitrary single-qubit 2×2 unitary matrices, optionally with controls.
+- Default to the initial state `|0…0⟩`; optionally accept a normalised state vector of length `2^n`.
+
+### 4.6 Validation
+
+- Reject invalid gates **when they are added**, so `circuit.h(5)` on a one-qubit circuit fails on that line.
+- Reject non-finite values, non-unitary matrices and unnormalised states. **Do not rescale input silently.**
+- Input tolerance is `1e-8`, applied to each element of `U†U − I` and to `|‖ψ‖² − 1|`.
+- The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error.
+
+### 4.7 Measurement
+
+- Rust owns probabilities and sampling. Python receives counts.
+- Support **final measurement of all qubits only** at first.
+- Count keys put **qubit 0 rightmost**, as Qiskit does.
+- Use a named, portable generator (ChaCha) rather than `StdRng`, whose algorithm may change between `rand` versions. The same seed and KetForge version must reproduce the same counts.
+
+### 4.8 Verification
+
+- Use analytical results, a small NumPy Kronecker-product reference, and Qiskit comparisons. Qiskit is a development dependency only.
+- The NumPy reference lives in the tests and becomes useful with two or more qubits. For one qubit it performs essentially the same calculation as the simulator.
+- Compare amplitudes with an absolute tolerance of `1e-12` for small circuits, and document any exception. Account for global phase only where relevant.
+- Test sampling with fixed seeds and statistical bounds.
+
+### 4.9 Repository
+
+Use one monorepo:
+
+```text
+crates/ketforge-core/   simulation core
+crates/ketforge-py/     PyO3 bindings
+python/ketforge/        Python package
+tests/                  Python, reference and end-to-end tests
+examples/
+docs/
+```
+
+## 5. Data flow
+
+**State vector:** Python builds a `Circuit` → `statevector` makes one call into Rust → the core applies each gate → a `complex128` array is returned.
+
+**Sampling:** Python calls `sample` with shots and an optional seed → the core runs the circuit once → it samples the final probabilities → a dictionary of counts is returned.
+
+## 6. Invariants
+
+- An `n`-qubit state has `2^n` finite amplitudes and norm approximately one.
+- Every gate preserves norm within numerical tolerance.
+- Qubit indices are in range, and targets and controls are all distinct.
+- Little-endian order is consistent across Python, Rust, count keys and tests.
+- Supplying an initial state is a simulator convenience; it does not represent the cost of preparing it on hardware.
+- Classical simulation results are not evidence of quantum speedups.
+
+## 7. Deferred decisions
+
+These are **not** commitments:
+
+- Mid-circuit measurement and classical feed-forward. These will change execution, because shots can no longer all be sampled from one final state.
+- Arbitrary multi-qubit unitary matrices.
+- Noise models and density matrices.
+- Circuit interchange formats.
+- Alternative precision, parallel CPU execution, GPU backends, or distributed simulation.
+- Persistent sessions or remote execution.
+- Zero-copy input arrays.
+- Any financial modelling component.
+
+Make these decisions when a use case arises, and record the rationale.
