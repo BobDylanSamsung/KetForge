@@ -157,7 +157,7 @@ fn custom_gate_matches_dense_kronecker_product_reference(n_qubits: usize, target
     let mut state = input.clone();
     let expected = apply_via_kronecker_product(matrix, target_qubit, input.amplitudes());
 
-    state.apply(&Gate::new(matrix, target_qubit)).unwrap();
+    state.apply(&Gate::new(matrix), target_qubit).unwrap();
 
     assert_states_close(state.amplitudes(), &expected);
 }
@@ -174,7 +174,7 @@ fn x_gate_flips_the_target_bit_of_every_basis_state_index(n_qubits: usize, targe
         .map(|index| input.amplitudes()[index ^ target_bit])
         .collect();
 
-    state.apply(&Gate::new(pauli_x, target_qubit)).unwrap();
+    state.apply(&Gate::new(pauli_x), target_qubit).unwrap();
 
     assert_eq!(state.amplitudes(), expected.as_slice());
 }
@@ -192,7 +192,7 @@ fn hadamard_on_zero_state_splits_amplitude_between_index_0_and_2_to_the_target(
     expected[0] = real(one_over_sqrt_2);
     expected[1 << target_qubit] = real(one_over_sqrt_2);
 
-    state.apply(&Gate::hadamard(target_qubit)).unwrap();
+    state.apply(&Gate::hadamard(), target_qubit).unwrap();
 
     assert_states_close(state.amplitudes(), &expected);
 }
@@ -203,10 +203,24 @@ fn hadamard_applied_twice_restores_the_original_state(n_qubits: usize, target_qu
     let input = test_state(n_qubits);
     let mut state = input.clone();
 
-    state.apply(&Gate::hadamard(target_qubit)).unwrap();
-    state.apply(&Gate::hadamard(target_qubit)).unwrap();
+    state.apply(&Gate::hadamard(), target_qubit).unwrap();
+    state.apply(&Gate::hadamard(), target_qubit).unwrap();
 
     assert_states_close(state.amplitudes(), input.amplitudes());
+}
+
+/// Hadamard on every qubit of a 10-qubit register keeps the norm at 1, which
+/// exercises strides and block counts beyond the small shapes above.
+#[test]
+fn hadamard_on_every_qubit_of_a_ten_qubit_state_preserves_the_norm() {
+    let n_qubits = 10;
+    let mut state = test_state(n_qubits);
+
+    for target_qubit in 0..n_qubits {
+        state.apply(&Gate::hadamard(), target_qubit).unwrap();
+    }
+
+    assert!((norm_sqr(state.amplitudes()) - 1.0).abs() < TOLERANCE);
 }
 
 /// A target qubit beyond the register size is an error and the state is untouched.
@@ -215,7 +229,7 @@ fn gate_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
     let input = test_state(3);
     let mut state = input.clone();
 
-    let error = state.apply(&Gate::hadamard(3)).unwrap_err();
+    let error = state.apply(&Gate::hadamard(), 3).unwrap_err();
 
     assert_eq!(
         error,

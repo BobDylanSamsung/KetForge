@@ -16,13 +16,34 @@ pub struct StateVector {
 
 impl StateVector {
     /// Returns the `|0...0>` state of `n_qubits` qubits.
-    pub fn zero(_n_qubits: usize) -> Result<StateVector, Error> {
-        todo!()
+    pub fn zero(n_qubits: usize) -> Result<StateVector, Error> {
+        if n_qubits == 0 {
+            return Err(Error::InvalidQubitCount);
+        }
+        if n_qubits > MAX_QUBITS {
+            return Err(Error::TooManyQubits {
+                requested: n_qubits,
+                max: MAX_QUBITS,
+            });
+        }
+        let mut amplitudes = vec![Complex64::new(0.0, 0.0); 1 << n_qubits];
+        amplitudes[0] = Complex64::new(1.0, 0.0);
+        Ok(StateVector {
+            amplitudes,
+            n_qubits,
+        })
     }
 
     /// Wraps amplitudes whose length must be a power of two of at least 2.
-    pub fn from_amplitudes(_amplitudes: Vec<Complex64>) -> Result<StateVector, Error> {
-        todo!()
+    pub fn from_amplitudes(amplitudes: Vec<Complex64>) -> Result<StateVector, Error> {
+        let len = amplitudes.len();
+        if len < 2 || !len.is_power_of_two() {
+            return Err(Error::InvalidStateLength { len });
+        }
+        Ok(StateVector {
+            n_qubits: len.trailing_zeros() as usize,
+            amplitudes,
+        })
     }
 
     pub fn n_qubits(&self) -> usize {
@@ -33,10 +54,25 @@ impl StateVector {
         &self.amplitudes
     }
 
-    /// Applies `gate` in place; qubit 0 is the least-significant index bit.
+    /// Applies `gate` to `target` in place; qubit 0 is the least-significant index bit.
     /// Leaves the state unchanged on error.
-    pub fn apply(&mut self, gate: &Gate) -> Result<(), Error> {
-        let _ = (&gate.matrix, gate.target);
-        todo!()
+    pub fn apply(&mut self, gate: &Gate, target: usize) -> Result<(), Error> {
+        if target >= self.n_qubits {
+            return Err(Error::QubitOutOfRange {
+                qubit: target,
+                n_qubits: self.n_qubits,
+            });
+        }
+        let m = &gate.matrix;
+        let stride = 1usize << target;
+        for base in (0..self.amplitudes.len()).step_by(2 * stride) {
+            for off in 0..stride {
+                let i = base + off;
+                let (a0, a1) = (self.amplitudes[i], self.amplitudes[i + stride]);
+                self.amplitudes[i] = m[0][0] * a0 + m[0][1] * a1;
+                self.amplitudes[i + stride] = m[1][0] * a0 + m[1][1] * a1;
+            }
+        }
+        Ok(())
     }
 }
