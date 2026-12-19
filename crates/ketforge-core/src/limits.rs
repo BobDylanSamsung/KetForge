@@ -1,0 +1,19 @@
+use crate::error::Error;
+
+/// Largest supported qubit count: 2^28 amplitudes x 16 bytes (`Complex64`) = 4 GiB.
+/// Each extra qubit doubles memory.
+pub const MAX_QUBITS: usize = 28;
+
+/// Checks `1 <= n_qubits <= MAX_QUBITS` without allocating.
+pub(crate) fn check_qubit_count(n_qubits: usize) -> Result<(), Error> {
+    if n_qubits == 0 {
+        return Err(Error::InvalidQubitCount);
+    }
+    if n_qubits > MAX_QUBITS {
+        return Err(Error::TooManyQubits {
+            requested: n_qubits,
+            max: MAX_QUBITS,
+        });
+    }
+    Ok(())
+}
