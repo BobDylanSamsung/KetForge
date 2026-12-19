@@ -1,0 +1,95 @@
+# KetForge — Layers
+
+**Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
+
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code only contains the package skeleton and a version call that proves the path from Python to Rust.
+
+## Overview
+
+```mermaid
+flowchart TB
+    P["python/ketforge<br/>Python package"] --> B["crates/ketforge-py<br/>PyO3 bindings"]
+    B --> C["crates/ketforge-core<br/>Rust core"]
+    C --> B
+    B --> P
+    T["tests/<br/>validation suite"] -. exercises .-> P
+```
+
+Everything runs in one process. The layers are code boundaries, not services. Dependencies point one way: Python depends on the bindings, and the bindings depend on the core. The core knows nothing about the layers above it.
+
+## Layer 1: Rust core (`crates/ketforge-core`)
+
+**Purpose:** the simulator. It is the only place where quantum mechanics is computed.
+
+**Owns:**
+- Gates, as a 2×2 matrix plus a target qubit and optional controls.
+- Circuit validation: qubit ranges, distinct targets and controls, unitarity, the qubit limit.
+- The state vector and the kernel that applies a gate to any target qubit.
+- Probabilities and seeded sampling.
+
+**Does not own:** Python, PyO3 or NumPy types. It is a plain Rust library so the compiler enforces the boundary and `cargo test` can exercise it alone.
+
+**Errors:** it returns Rust error types. It does not know how Python represents them.
+
+## Layer 2: PyO3 bindings (`crates/ketforge-py`)
+
+**Purpose:** the translation layer between Python objects and the core.
+
+**Owns:**
+- The Python-facing `Circuit` class, which wraps the core's circuit representation.
+- Conversion of arguments in, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
+- Mapping core errors to Python exceptions, so `circuit.h(5)` on a one-qubit circuit fails on that line.
+- Releasing the GIL while the core runs.
+
+**Does not own:** numerical algorithms. If a binding function contains maths, it belongs in the core.
+
+**Compiled output:** the crate builds the extension module `ketforge._ketforge`, which `maturin` places inside the Python package.
+
+## Layer 3: Python package (`python/ketforge`)
+
+**Purpose:** the interface users import, and the place for experiments and examples.
+
+**Owns:**
+- The public API, re-exported from `ketforge._ketforge` in `__init__.py`.
+- Type stubs: `_ketforge.pyi` describes the compiled module for mypy, and `py.typed` marks the package as typed.
+- Later: analysis helpers, plotting and algorithm examples built on the simulator.
+
+**Does not own:** gate execution or sampling. Python never loops over amplitudes or gates; it makes one call per run.
+
+**Maintenance rule:** when a function is added to or changed in `ketforge-py`, update `_ketforge.pyi` by hand. mypy cannot see inside the compiled module.
+
+## Layer 4: Validation (`tests/`, plus unit tests in each crate)
+
+**Purpose:** show the simulator is correct, independently of its own code.
+
+- **Rust unit tests** live next to the core code and run with `cargo test`, with no Python involved.
+- **Python tests** in `tests/` check results through the public API against analytical answers, a small NumPy Kronecker-product reference and Qiskit (a development dependency only).
+
+Production code never depends on this layer.
+
+## How the layers communicate
+
+**State vector**
+
+1. Python builds a `Circuit` by calling methods such as `circuit.h(0)`. Each call crosses into Rust once, and the core validates it immediately.
+2. `statevector(circuit)` makes one call into the bindings.
+3. The bindings pass the circuit to the core, which applies each gate in order.
+4. The core returns the amplitudes, and the bindings hand them to Python as a `complex128` NumPy array.
+
+**Sampling** follows the same path: Python calls `sample(circuit, shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
+
+**Conventions shared by all layers**
+- Qubit 0 is the least-significant bit of a basis-state index (little-endian, as in Qiskit).
+- Amplitudes are 64-bit complex numbers: Rust `Complex64`, NumPy `complex128`.
+- Errors originate in the core, and the bindings surface them as Python exceptions.
+- No serialisation layer exists. There is one circuit representation, owned by Rust.
+
+## Build and tooling
+
+| Concern | Tool |
+|---|---|
+| Rust build, format, lint, test | `cargo`, `rustfmt`, `clippy` |
+| Building the extension into Python | `maturin` (via `uv run maturin develop`) |
+| Python environment and dependencies | `uv`, with the dev group in `pyproject.toml` |
+| Python format, lint, types, tests | `ruff`, `mypy`, `pytest` |
+| Running everything | `just check` (see the `justfile`) |

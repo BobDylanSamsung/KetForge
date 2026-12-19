@@ -25,6 +25,6 @@ Toolchain at planning time: rustc/cargo 1.100.1, Python 3.14.4. `uv`, `maturin`,
   - Two jobs or one job with steps: Rust checks, then `uv sync`, `maturin develop`, ruff, pytest.
   - **Gotchas:** cache cargo and uv; do not push or create a remote without asking.
 
-- [ ] S5: `CLAUDE.md` and `README.md`. Done when every command listed in the README passes.
+- [x] S5: `CLAUDE.md` and `README.md`. Done when every command listed in the README passes.
   - `CLAUDE.md`: brief purpose, scope control (only the current work package), design-before-code, the S3 commands.
   - `README.md`: what KetForge is, setup (rust, uv), the S3 commands, repo layout.
