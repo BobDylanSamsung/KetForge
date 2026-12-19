@@ -1,0 +1,34 @@
+use std::fmt;
+
+/// Errors raised by the simulation core.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Error {
+    /// More qubits requested than `MAX_QUBITS`.
+    TooManyQubits { requested: usize, max: usize },
+    /// A circuit needs at least one qubit.
+    InvalidQubitCount,
+    /// A qubit index is not below the number of qubits.
+    QubitOutOfRange { qubit: usize, n_qubits: usize },
+    /// A state length is not a power of two (at least 2).
+    InvalidStateLength { len: usize },
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::TooManyQubits { requested, max } => {
+                write!(f, "{requested} qubits requested; the limit is {max}")
+            }
+            Error::InvalidQubitCount => write!(f, "at least one qubit is required"),
+            Error::QubitOutOfRange { qubit, n_qubits } => {
+                write!(f, "qubit {qubit} is out of range for {n_qubits} qubits")
+            }
+            Error::InvalidStateLength { len } => {
+                write!(f, "state length {len} is not a power of two of at least 2")
+            }
+        }
+    }
+}
+
+impl std::error::Error for Error {}

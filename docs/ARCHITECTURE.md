@@ -14,7 +14,7 @@ It is designed for project-based learning and a public engineering portfolio, no
 ```mermaid
 flowchart TB
     U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit, statevector, sample]
-    B --> S[Rust core crate: Gate, State, apply, sample]
+    B --> S[Rust core crate: Gate, StateVector, apply, sample]
     S --> B
     B --> O[NumPy arrays, dicts, Python exceptions]
     O --> U
