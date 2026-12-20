@@ -6,6 +6,7 @@ build-backend = "maturin"
 name = "ketforge"
 version = "0.1.0"
 description = "Educational quantum-circuit state-vector simulator"
+license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["numpy"]
 
