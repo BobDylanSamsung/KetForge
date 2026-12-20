@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates and `statevector`, and sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, controlled wrappers `cx`, `cz`, `cp`, `ccx` and `statevector`; sampling is not yet implemented.
 
 ## Overview
 
@@ -22,9 +22,9 @@ Everything runs in one process. The layers are code boundaries, not services. De
 **Purpose:** the simulator. It is the only place where quantum mechanics is computed.
 
 **Owns:**
-- Gates, as a 2×2 matrix; the target qubit (and later controls) are supplied when a gate is applied.
+- Gates as a 2×2 matrix and `GateOperation` as a validated gate on a target with zero or more controls; the operation owns control-mask application.
 - Circuit validation: qubit ranges, distinct targets and controls, unitarity, the qubit limit.
-- The state vector and the kernel that applies a gate to any target qubit.
+- The state vector and the crate-private masked kernel that applies a gate operation to any target qubit.
 - Probabilities and seeded sampling.
 
 **Does not own:** Python, PyO3 or NumPy types. It is a plain Rust library so the compiler enforces the boundary and `cargo test` can exercise it alone.
@@ -37,7 +37,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 
 **Owns:**
 - The Python-facing `Circuit` class, which wraps the core's circuit representation.
-- Conversion of arguments in, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
+- Conversion of arguments in, including `controls` to qubit indices and construction of `GateOperation`s through core constructors, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
 - Mapping core errors to Python exceptions, so `circuit.h(5)` on a one-qubit circuit fails on that line.
 - Releasing the GIL while the core runs.
 
@@ -71,9 +71,9 @@ Production code never depends on this layer.
 
 **State vector**
 
-1. Python builds a `Circuit` by calling methods such as `circuit.h(0)`. Each call crosses into Rust once, and the core validates it immediately.
+1. Python builds a `Circuit` by calling methods such as `circuit.h(0)` or `circuit.x(1, controls=[0])`. Each call crosses into Rust once, and the core validates it immediately.
 2. `statevector(circuit)` makes one call into the bindings.
-3. The bindings pass the circuit to the core, which applies each gate in order.
+3. The bindings pass the circuit to the core, which applies each `GateOperation` in order.
 4. The core returns the amplitudes, and the bindings hand them to Python as a `complex128` NumPy array.
 
 **Sampling** follows the same path: Python calls `sample(circuit, shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.

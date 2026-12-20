@@ -1,8 +1,9 @@
-use ketforge_core::{Complex64, Error, Gate, MAX_QUBITS, StateVector};
+use ketforge_core::{Complex64, Error, Gate, GateOperation, MAX_QUBITS, StateVector};
 use rstest::rstest;
 use rstest_reuse::{self, *};
 
-const TOLERANCE: f64 = 1e-12;
+mod common;
+use common::{TOLERANCE, assert_states_close, norm_sqr, normalized_state, real};
 
 /// Qubit counts and targets covering each distinct shape of the kernel loop:
 /// a single pair (1 qubit), the lowest target (stride 1), the highest target
@@ -17,39 +18,11 @@ const TOLERANCE: f64 = 1e-12;
 #[case::three_qubits_target_2(3, 2)]
 fn qubit_count_and_target_shapes(#[case] n_qubits: usize, #[case] target_qubit: usize) {}
 
-fn complex(real_part: f64, imaginary_part: f64) -> Complex64 {
-    Complex64::new(real_part, imaginary_part)
-}
-
-fn real(value: f64) -> Complex64 {
-    complex(value, 0.0)
-}
-
-/// Builds a normalised state with distinct, asymmetric amplitudes so that any
-/// index mix-up changes the result.
-fn test_state(n_qubits: usize) -> StateVector {
-    let mut amplitudes: Vec<Complex64> = (0..1usize << n_qubits)
-        .map(|index| complex(1.0 + index as f64, 0.5 * (index * index) as f64 - 1.0))
-        .collect();
-    let norm = norm_sqr(&amplitudes).sqrt();
-    amplitudes
-        .iter_mut()
-        .for_each(|amplitude| *amplitude /= norm);
-    StateVector::from_amplitudes(amplitudes).unwrap()
-}
-
-fn norm_sqr(state: &[Complex64]) -> f64 {
-    state.iter().map(|amplitude| amplitude.norm_sqr()).sum()
-}
-
-fn assert_states_close(actual: &[Complex64], expected: &[Complex64]) {
-    assert_eq!(actual.len(), expected.len());
-    for (index, (actual_amplitude, expected_amplitude)) in actual.iter().zip(expected).enumerate() {
-        assert!(
-            (actual_amplitude - expected_amplitude).norm() < TOLERANCE,
-            "index {index}: got {actual_amplitude}, expected {expected_amplitude}"
-        );
-    }
+fn apply_gate(state: &mut StateVector, gate: Gate, target: usize) {
+    GateOperation::new(state.n_qubits(), gate, target)
+        .unwrap()
+        .apply(state)
+        .unwrap();
 }
 
 /// Independent reference: builds the full 2^n x 2^n matrix
@@ -153,13 +126,11 @@ fn zero_state_rejects_more_qubits_than_the_limit_and_names_the_limit() {
 #[apply(qubit_count_and_target_shapes)]
 fn custom_gate_matches_dense_kronecker_product_reference(n_qubits: usize, target_qubit: usize) {
     let matrix = [[real(0.6), real(-0.8)], [real(0.8), real(0.6)]];
-    let input = test_state(n_qubits);
+    let input = normalized_state(n_qubits);
     let mut state = input.clone();
     let expected = apply_via_kronecker_product(matrix, target_qubit, input.amplitudes());
 
-    state
-        .apply(&Gate::new(matrix).unwrap(), target_qubit)
-        .unwrap();
+    apply_gate(&mut state, Gate::new(matrix).unwrap(), target_qubit);
 
     assert_states_close(state.amplitudes(), &expected);
 }
@@ -169,16 +140,14 @@ fn custom_gate_matches_dense_kronecker_product_reference(n_qubits: usize, target
 #[apply(qubit_count_and_target_shapes)]
 fn x_gate_flips_the_target_bit_of_every_basis_state_index(n_qubits: usize, target_qubit: usize) {
     let pauli_x = [[real(0.0), real(1.0)], [real(1.0), real(0.0)]];
-    let input = test_state(n_qubits);
+    let input = normalized_state(n_qubits);
     let mut state = input.clone();
     let target_bit = 1usize << target_qubit;
     let expected: Vec<Complex64> = (0..input.amplitudes().len())
         .map(|index| input.amplitudes()[index ^ target_bit])
         .collect();
 
-    state
-        .apply(&Gate::new(pauli_x).unwrap(), target_qubit)
-        .unwrap();
+    apply_gate(&mut state, Gate::new(pauli_x).unwrap(), target_qubit);
 
     assert_eq!(state.amplitudes(), expected.as_slice());
 }
@@ -196,7 +165,7 @@ fn hadamard_on_zero_state_splits_amplitude_between_index_0_and_2_to_the_target(
     expected[0] = real(one_over_sqrt_2);
     expected[1 << target_qubit] = real(one_over_sqrt_2);
 
-    state.apply(&Gate::hadamard(), target_qubit).unwrap();
+    apply_gate(&mut state, Gate::hadamard(), target_qubit);
 
     assert_states_close(state.amplitudes(), &expected);
 }
@@ -204,11 +173,11 @@ fn hadamard_on_zero_state_splits_amplitude_between_index_0_and_2_to_the_target(
 /// Applying Hadamard twice on the same qubit restores the original state.
 #[apply(qubit_count_and_target_shapes)]
 fn hadamard_applied_twice_restores_the_original_state(n_qubits: usize, target_qubit: usize) {
-    let input = test_state(n_qubits);
+    let input = normalized_state(n_qubits);
     let mut state = input.clone();
 
-    state.apply(&Gate::hadamard(), target_qubit).unwrap();
-    state.apply(&Gate::hadamard(), target_qubit).unwrap();
+    apply_gate(&mut state, Gate::hadamard(), target_qubit);
+    apply_gate(&mut state, Gate::hadamard(), target_qubit);
 
     assert_states_close(state.amplitudes(), input.amplitudes());
 }
@@ -218,10 +187,10 @@ fn hadamard_applied_twice_restores_the_original_state(n_qubits: usize, target_qu
 #[test]
 fn hadamard_on_every_qubit_of_a_ten_qubit_state_preserves_the_norm() {
     let n_qubits = 10;
-    let mut state = test_state(n_qubits);
+    let mut state = normalized_state(n_qubits);
 
     for target_qubit in 0..n_qubits {
-        state.apply(&Gate::hadamard(), target_qubit).unwrap();
+        apply_gate(&mut state, Gate::hadamard(), target_qubit);
     }
 
     assert!((norm_sqr(state.amplitudes()) - 1.0).abs() < TOLERANCE);
@@ -229,11 +198,11 @@ fn hadamard_on_every_qubit_of_a_ten_qubit_state_preserves_the_norm() {
 
 /// A target qubit beyond the register size is an error and the state is untouched.
 #[test]
-fn gate_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
-    let input = test_state(3);
-    let mut state = input.clone();
+fn gate_operation_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
+    let input = normalized_state(3);
+    let state = input.clone();
 
-    let error = state.apply(&Gate::hadamard(), 3).unwrap_err();
+    let error = GateOperation::new(state.n_qubits(), Gate::hadamard(), 3).unwrap_err();
 
     assert_eq!(
         error,
@@ -247,7 +216,7 @@ fn gate_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
 
 #[test]
 fn into_amplitudes_returns_the_state_amplitudes() {
-    let state = test_state(2);
+    let state = normalized_state(2);
     let amplitudes = state.amplitudes().to_vec();
 
     let consumed = state.into_amplitudes();

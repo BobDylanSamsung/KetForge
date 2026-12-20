@@ -25,3 +25,12 @@ Milestone 1 is split into three packages: KET-1.1 named single-qubit gates, KET-
 `UnitaryMatrix<const N: usize>` wraps an `N` x `N` array and can only be built through its finite-and-unitary constructor or the crate-private unchecked path; it is exported so n x n validation is testable through the public API. `Gate` stores `UnitaryMatrix<2>`, while `Gate::new` still accepts the 2x2 array. Parameterised `Gate` constructors validate `theta` finiteness and return `Result`.
 
 `Circuit` stores `(Gate, Target)`, where the crate-private `Target` newtype can only come from `Circuit::validate_target`; `push` is infallible. Parameterised `Circuit` methods validate the target at entry and propagate `theta` errors.
+
+## DEC-005: Controls via `GateOperation` (2026-12-20, KET-1.2)
+
+- D1: Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; omitted or `None` means empty). `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)` are core `Circuit` methods and thin bindings over controlled `GateOperation`s. `cp` takes the angle last to match `phase(target, theta)`.
+- D2: One crate-private masked kernel in `StateVector` applies a target pair only when `(index & mask) == mask`; mask 0 is uncontrolled. `StateVector::apply` is removed, so public application goes through `GateOperation::apply` or `Circuit::statevector`.
+- D3: `GateOperation { gate, target, controls }` is public and owns validation and mask application. `GateOperation::new(n_qubits, gate, target)` builds an uncontrolled operation; `GateOperation::controlled(n_qubits, gate, target, controls)` validates target range, then each control in caller order (range, then duplicate against target and earlier controls). Controls keep caller order; mask is the OR of `1 << control`. `Circuit` stores `Vec<GateOperation>`, keeps its ten target-only gate methods, and exposes `Circuit::apply(GateOperation)`; `Circuit` never computes masks or branches on controls. This supersedes `(Gate, Target)` storage in `DEC-002` and the `StateVector::apply` interface in `DEC-001`.
+- D4: `Error::DuplicateQubit { qubit }` is added; out-of-range controls reuse `Error::QubitOutOfRange`. Python maps out-of-range qubits to `IndexError` and duplicates to `ValueError`. `GateOperation::apply` checks the state qubit count and leaves the state unchanged on error; `Circuit::apply` checks the circuit size.
+
+Closes `BL-001`.

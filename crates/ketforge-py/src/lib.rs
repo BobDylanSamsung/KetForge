@@ -1,5 +1,6 @@
 //! Python bindings for KetForge.
 
+use ketforge_core::{Gate, GateOperation};
 use numpy::{Complex64, PyArray1};
 use pyo3::exceptions::{PyIndexError, PyValueError};
 use pyo3::prelude::*;
@@ -17,6 +18,14 @@ fn target_index(target: isize) -> usize {
     usize::try_from(target).unwrap_or(usize::MAX)
 }
 
+fn control_indices(controls: Option<Vec<isize>>) -> Vec<usize> {
+    controls
+        .unwrap_or_default()
+        .into_iter()
+        .map(target_index)
+        .collect()
+}
+
 #[pyfunction]
 fn core_version() -> &'static str {
     ketforge_core::version()
@@ -28,7 +37,7 @@ struct Circuit {
 }
 
 macro_rules! circuit_methods {
-    ($($fixed:ident),*; $($angle:ident),*) => {
+    ($($fixed:ident => $fixed_gate:path),*; $($angle:ident => $angle_gate:path),*) => {
         #[pymethods]
         impl Circuit {
             #[new]
@@ -38,32 +47,122 @@ macro_rules! circuit_methods {
             }
 
             $(
+                #[pyo3(signature = (target, *, controls = None))]
                 fn $fixed<'py>(
                     mut slf: PyRefMut<'py, Self>,
                     target: isize,
+                    controls: Option<Vec<isize>>,
                 ) -> PyResult<PyRefMut<'py, Self>> {
-                    slf.inner.$fixed(target_index(target)).map_err(to_py_err)?;
+                    let target = target_index(target);
+                    let controls = control_indices(controls);
+                    if controls.is_empty() {
+                        slf.inner.$fixed(target).map_err(to_py_err)?;
+                    } else {
+                        let operation = GateOperation::controlled(
+                            slf.inner.n_qubits(),
+                            $fixed_gate(),
+                            target,
+                            &controls,
+                        )
+                        .map_err(to_py_err)?;
+                        slf.inner.apply(operation).map_err(to_py_err)?;
+                    }
                     Ok(slf)
                 }
             )*
 
             $(
+                #[pyo3(signature = (target, theta, *, controls = None))]
                 fn $angle<'py>(
                     mut slf: PyRefMut<'py, Self>,
                     target: isize,
                     theta: f64,
+                    controls: Option<Vec<isize>>,
                 ) -> PyResult<PyRefMut<'py, Self>> {
-                    slf.inner
-                        .$angle(target_index(target), theta)
+                    let target = target_index(target);
+                    let controls = control_indices(controls);
+                    if controls.is_empty() {
+                        slf.inner.$angle(target, theta).map_err(to_py_err)?;
+                    } else {
+                        let gate = $angle_gate(theta).map_err(to_py_err)?;
+                        let operation = GateOperation::controlled(
+                            slf.inner.n_qubits(),
+                            gate,
+                            target,
+                            &controls,
+                        )
                         .map_err(to_py_err)?;
+                        slf.inner.apply(operation).map_err(to_py_err)?;
+                    }
                     Ok(slf)
                 }
             )*
+
+            fn cx<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                control: isize,
+                target: isize,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .cx(target_index(control), target_index(target))
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
+
+            fn cz<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                control: isize,
+                target: isize,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .cz(target_index(control), target_index(target))
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
+
+            fn cp<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                control: isize,
+                target: isize,
+                theta: f64,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .cp(target_index(control), target_index(target), theta)
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
+
+            fn ccx<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                control1: isize,
+                control2: isize,
+                target: isize,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .ccx(
+                        target_index(control1),
+                        target_index(control2),
+                        target_index(target),
+                    )
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
         }
     };
 }
 
-circuit_methods!(h, x, y, z, s, t; phase, rx, ry, rz);
+circuit_methods!(
+    h => Gate::hadamard,
+    x => Gate::x,
+    y => Gate::y,
+    z => Gate::z,
+    s => Gate::s,
+    t => Gate::t;
+    phase => Gate::phase,
+    rx => Gate::rx,
+    ry => Gate::ry,
+    rz => Gate::rz
+);
 
 #[pyfunction]
 fn statevector<'py>(py: Python<'py>, circuit: &Circuit) -> Bound<'py, PyArray1<Complex64>> {

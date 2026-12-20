@@ -10,6 +10,8 @@ pub enum Error {
     InvalidQubitCount,
     /// A qubit index is not below the number of qubits.
     QubitOutOfRange { qubit: usize, n_qubits: usize },
+    /// A control or target qubit appears more than once in one gate application.
+    DuplicateQubit { qubit: usize },
     /// A state length is not a power of two (at least 2).
     InvalidStateLength { len: usize },
     /// A gate parameter is NaN or infinite.
@@ -27,6 +29,9 @@ impl fmt::Display for Error {
             Error::InvalidQubitCount => write!(f, "at least one qubit is required"),
             Error::QubitOutOfRange { qubit, n_qubits } => {
                 write!(f, "qubit {qubit} is out of range for {n_qubits} qubits")
+            }
+            Error::DuplicateQubit { qubit } => {
+                write!(f, "qubit {qubit} appears more than once")
             }
             Error::InvalidStateLength { len } => {
                 write!(f, "state length {len} is not a power of two of at least 2")

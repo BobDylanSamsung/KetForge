@@ -61,7 +61,7 @@ struct Gate {
 }
 ```
 
-`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction. Placement is passed separately: `StateVector::apply(&gate, target)`. `Circuit` stores `(Gate, Target)` with a private validated target newtype. Milestone 1 adds controls, either as an extra argument or as a placed-gate type holding `gate`, `target` and `controls`; circuits store that placed form.
+`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction. Placement and controls live in a public `GateOperation`: it holds a `Gate`, a target and zero or more controls, validates them against a qubit count, and applies its control mask through a crate-private masked kernel on `StateVector`. `Circuit` stores a list of `GateOperation`s; the ten core gate methods keep target-only signatures and build operations internally, while `Circuit::apply(GateOperation)` validates and records a caller-built operation. `Circuit` never computes masks or branches on controls. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations.
 
 Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
 
@@ -76,11 +76,12 @@ struct StateVector {
 }
 ```
 
-`StateVector::zero(n)` builds `|0...0>`, `from_amplitudes` accepts any power-of-two length of at least 2 (it does not yet enforce `MAX_QUBITS`, `BL-003`), and `apply` updates the amplitudes in place, returning an error and leaving the state unchanged if the target is out of range.
+`StateVector::zero(n)` builds `|0...0>` and `from_amplitudes` accepts any power-of-two length of at least 2 (it does not yet enforce `MAX_QUBITS`, `BL-003`). Application goes through `GateOperation::apply` or `Circuit::statevector`; the crate-private masked kernel updates amplitudes in place, skipping pairs whose control bits are not all 1. Mask 0 is uncontrolled. There is no public `StateVector::apply` (`DEC-005`).
 
 ### 4.4 Python boundary
 
 - `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
+- Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations. Bindings convert qubit arguments and build `GateOperation`s through core constructors; all validation stays in the core.
 - `statevector(circuit)` and `sample(circuit, shots, seed=None)` are separate functions. There is no simulator object until there is configuration for it to hold.
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
 - State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
@@ -97,6 +98,7 @@ struct StateVector {
 ### 4.6 Validation
 
 - Reject invalid gates **when they are added**, so `circuit.h(5)` on a one-qubit circuit fails on that line.
+- Reject out-of-range target or control qubits and coinciding qubits when a `GateOperation` or circuit call is added. Controls are validated in caller order (range, then duplicate against target and earlier controls) and kept in that order. In Python out-of-range qubits raise `IndexError` and duplicate qubits `ValueError` (`DEC-005`).
 - Reject non-finite values, non-unitary matrices and unnormalised states. **Do not rescale input silently.**
 - Input tolerance is `1e-8`, applied to each element of `U†U − I` and to `|‖ψ‖² − 1|`.
 - The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error. `from_amplitudes` does not yet enforce this limit (`BL-003`).

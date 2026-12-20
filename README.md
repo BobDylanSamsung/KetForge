@@ -4,7 +4,7 @@
 
 An educational quantum-circuit state-vector simulator. The simulation core is written in Rust and used through a Python interface. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-The simulator currently supports named single-qubit gates on up to 28 qubits and returns the final state vector. More gates, sampling and algorithms follow the plan.
+The simulator currently supports named single-qubit gates, optional controls and controlled wrappers on up to 28 qubits, and returns the final state vector. Custom unitaries, sampling and algorithms follow the plan.
 
 ## Setup
 
@@ -23,14 +23,14 @@ circuit.h(0)
 statevector(circuit)  # array([0.70710678+0.j, 0.70710678+0.j]), dtype complex128
 ```
 
-Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method returns the circuit, so calls chain: `circuit.h(0).x(1)`.
+Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method accepts keyword-only `controls` (a sequence of qubit indices; empty or `None` means none), for example `circuit.x(1, controls=[0])`. Controlled wrappers are `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)`. Every method returns the circuit, so calls chain: `circuit.h(0).x(1)`.
 
-Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range qubit raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line. A non-finite angle raises `ValueError`.
+Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range target or control raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line. A duplicate qubit among target and controls raises `ValueError`, and a non-finite angle raises `ValueError`.
 
 ## Call path
 
-1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. The core validates each call, and core errors become `IndexError` (qubit out of range) or `ValueError`.
-2. `statevector(circuit)` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each gate in order.
+1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. Controlled calls build a core `GateOperation` and use `Circuit::apply`. The core validates each call; core errors become `IndexError` (qubit out of range) or `ValueError` (duplicate or non-finite angle).
+2. `statevector(circuit)` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each `GateOperation` in order.
 3. The bindings move the amplitude buffer into a `complex128` NumPy array and return it.
 
 ## Checks
