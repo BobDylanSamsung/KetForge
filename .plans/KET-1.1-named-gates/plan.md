@@ -9,9 +9,10 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 - [x] S2 (GREEN, core): Implement. Satisfies R1-R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
   - Matrices with `Complex64::from_polar`; rename the `_`-prefixed stub parameters; add private `Circuit::push` (range check) and move `h`'s check into it; theta finiteness check shared by the four parametrised methods.
   - **Status:** implemented; `just rust` passes; deviations recorded in `log.md`.
-- [ ] S3 (RED+GREEN, core, validation and move): Satisfies R6, R7. Done when `just rust` passes after the tests are reviewed.
+- [x] S3 (RED+GREEN, core, validation and move): Satisfies R6, R7. Done when `just rust` passes after the tests are reviewed.
   - **Tests:** `Gate::new` rejects a non-unitary matrix and a NaN/inf entry, and accepts X within 1e-8 (one case per branch); `into_amplitudes` returns the amplitudes.
   - **Changes:** `Gate::new` validates (D3); `pub(crate)` unchecked constructor for named gates; add `Error::NotUnitary` with `Display` (`NonFiniteValue` exists from S1); adapt `tests/kernel.rs:160,177`; add `StateVector::into_amplitudes`.
+  - **Status:** implemented; `just rust` passes; `Matrix` type and deviations recorded in `log.md`.
 - [ ] S4 (RED, Python): Tests plus stubs. Satisfies R3-R5, R8. Done when tests are reviewed and `just python` builds with the new tests failing, ruff and mypy clean.
   - **Files:** `crates/ketforge-py/src/lib.rs` (`todo!()`), `python/ketforge/_ketforge.pyi`, `tests/test_circuit.py`, `tests/test_statevector.py`.
   - **Tests:** Qiskit comparison over gate name x target on 3 qubits after `h` on all qubits, and over several angles for the parametrised gates (R5); one parameterised negative-index `IndexError` test over gate names (R3); one non-finite theta `ValueError`; `Circuit(2).h(0).x(1)` returns the same object (R4). Extend the existing `build` helper rather than adding a second one.

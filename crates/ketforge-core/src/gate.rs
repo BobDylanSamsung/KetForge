@@ -3,6 +3,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4};
 use num_complex::Complex64;
 
 use crate::error::Error;
+use crate::matrix::UnitaryMatrix;
 
 fn ensure_finite(theta: f64) -> Result<(), Error> {
     if theta.is_finite() {
@@ -15,18 +16,21 @@ fn ensure_finite(theta: f64) -> Result<(), Error> {
 /// A single-qubit gate: a 2x2 matrix, independent of the qubit it is applied to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gate {
-    pub(crate) matrix: [[Complex64; 2]; 2],
+    pub(crate) matrix: UnitaryMatrix<2>,
 }
 
 impl Gate {
     /// Creates a gate from a 2x2 unitary matrix.
     pub fn new(matrix: [[Complex64; 2]; 2]) -> Result<Gate, Error> {
-        let _ = matrix;
-        todo!()
+        Ok(Gate {
+            matrix: UnitaryMatrix::new(matrix)?,
+        })
     }
 
     pub(crate) fn new_unchecked(matrix: [[Complex64; 2]; 2]) -> Gate {
-        Gate { matrix }
+        Gate {
+            matrix: UnitaryMatrix::new_unchecked(matrix),
+        }
     }
 
     /// Hadamard gate.
@@ -89,12 +93,12 @@ impl Gate {
 
         let mut matrix = [[Complex64::ZERO; 2], [Complex64::ZERO; 2]];
 
-        for row in 0..2 {
-            for col in 0..2 {
-                matrix[row][col] = factor * pauli.matrix[row][col];
+        for (row, matrix_row) in matrix.iter_mut().enumerate() {
+            for (col, entry) in matrix_row.iter_mut().enumerate() {
+                *entry = factor * pauli.matrix.get(row, col);
 
                 if row == col {
-                    matrix[row][col] += cos;
+                    *entry += cos;
                 }
             }
         }
