@@ -13,11 +13,13 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
   - **Tests:** `Gate::new` rejects a non-unitary matrix and a NaN/inf entry, and accepts X within 1e-8 (one case per branch); `into_amplitudes` returns the amplitudes.
   - **Changes:** `Gate::new` validates (D3); `pub(crate)` unchecked constructor for named gates; add `Error::NotUnitary` with `Display` (`NonFiniteValue` exists from S1); adapt `tests/kernel.rs:160,177`; add `StateVector::into_amplitudes`.
   - **Status:** implemented; `just rust` passes; `Matrix` type and deviations recorded in `log.md`.
-- [ ] S4 (RED, Python): Tests plus stubs. Satisfies R3-R5, R8. Done when tests are reviewed and `just python` builds with the new tests failing, ruff and mypy clean.
+- [x] S4 (RED, Python): Tests plus stubs. Satisfies R3-R5, R8. Done when tests are reviewed and `just python` builds with the new tests failing, ruff and mypy clean.
   - **Files:** `crates/ketforge-py/src/lib.rs` (`todo!()`), `python/ketforge/_ketforge.pyi`, `tests/test_circuit.py`, `tests/test_statevector.py`.
   - **Tests:** Qiskit comparison over gate name x target on 3 qubits after `h` on all qubits, and over several angles for the parametrised gates (R5); one parameterised negative-index `IndexError` test over gate names (R3); one non-finite theta `ValueError`; `Circuit(2).h(0).x(1)` returns the same object (R4). Extend the existing `build` helper rather than adding a second one.
-- [ ] S5 (GREEN, Python): Implement bindings. Satisfies R3-R5, R7, R8. Done when `just check` passes.
+  - **Status:** done; 65 new tests failed before S5, `ruff` and `mypy` clean.
+- [x] S5 (GREEN, Python): Implement bindings. Satisfies R3-R5, R7, R8. Done when `just check` passes.
   - Shared `target_index(isize) -> usize` helper (negative becomes `usize::MAX`); all gate methods return `PyRefMut<Self>`, via `macro_rules!` for the named gates; `statevector` moves the `Vec` with `into_amplitudes`. Rebuild with `just setup` before pytest.
+  - **Status:** implemented; `just check` passes (85 pytest cases).
 - [ ] S6: Docs. Done when `just check` passes and:
   - `docs/DECISIONS.md` has `DEC-003` (M1 split, Kronecker dropped, D3, D4, D5);
   - `docs/IMPLEMENTATION_PLAN.md` M1 bullets match the split (Kronecker bullet removed);
