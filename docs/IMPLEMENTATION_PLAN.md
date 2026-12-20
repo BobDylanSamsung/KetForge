@@ -66,14 +66,13 @@ state = statevector(circuit)
 
 ## 4. Milestone 1 — Gates
 
-- X, Y, Z, S, T, phase and rotation gates.
-- Custom 2×2 unitaries with shape, finiteness and unitarity checks.
-- Zero or more controls, with CNOT, controlled-phase and multi-controlled operations built on them.
-- SWAP, Bell and GHZ examples.
-- A NumPy Kronecker-product reference in the tests.
-- Randomised small-circuit comparisons with both references.
+Work packages: KET-1.1 named gates, KET-1.2 controls, KET-1.3 custom unitaries and examples.
 
-**Acceptance:** circuits agree with analytical, NumPy and Qiskit results; invalid gates fail when added.
+- X, Y, Z, S, T, phase and rotation gates (KET-1.1).
+- Zero or more controls, with CNOT, controlled-phase and multi-controlled operations built on them (KET-1.2).
+- Custom 2×2 unitaries with shape, finiteness and unitarity checks, SWAP/Bell/GHZ examples and randomised small-circuit comparisons with Qiskit (KET-1.3).
+
+**Acceptance:** circuits agree with analytical and Qiskit results; invalid gates fail when added.
 
 ## 5. Milestone 2 — States and sampling
 

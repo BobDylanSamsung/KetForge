@@ -1,30 +1,10 @@
-use ketforge_core::{Circuit, Complex64, Error, MAX_QUBITS};
+use ketforge_core::{Circuit, Error, MAX_QUBITS};
 use rstest::rstest;
 
-const TOLERANCE: f64 = 1e-12;
+mod common;
+use common::{assert_amplitudes, basis_state, real};
+
 const FRAC_1_SQRT_2: f64 = std::f64::consts::FRAC_1_SQRT_2;
-
-fn real(value: f64) -> Complex64 {
-    Complex64::new(value, 0.0)
-}
-
-fn basis_state(n_qubits: usize, index: usize) -> Vec<Complex64> {
-    let mut amplitudes = vec![real(0.0); 1 << n_qubits];
-    amplitudes[index] = real(1.0);
-    amplitudes
-}
-
-fn assert_amplitudes(circuit: &Circuit, expected: &[Complex64]) {
-    let state = circuit.statevector();
-    let actual = state.amplitudes();
-    assert_eq!(actual.len(), expected.len());
-    for (index, (a, e)) in actual.iter().zip(expected).enumerate() {
-        assert!(
-            (a - e).norm() < TOLERANCE,
-            "index {index}: got {a}, expected {e}"
-        );
-    }
-}
 
 #[rstest]
 #[case(1)]

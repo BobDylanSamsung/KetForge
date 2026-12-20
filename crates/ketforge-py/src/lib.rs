@@ -12,6 +12,11 @@ fn to_py_err(error: ketforge_core::Error) -> PyErr {
     }
 }
 
+/// Converts a Python target; negative indices are out of range, not from the end.
+fn target_index(target: isize) -> usize {
+    usize::try_from(target).unwrap_or(usize::MAX)
+}
+
 #[pyfunction]
 fn core_version() -> &'static str {
     ketforge_core::version()
@@ -22,25 +27,48 @@ struct Circuit {
     inner: ketforge_core::Circuit,
 }
 
-#[pymethods]
-impl Circuit {
-    #[new]
-    fn new(n_qubits: usize) -> PyResult<Self> {
-        let inner = ketforge_core::Circuit::new(n_qubits).map_err(to_py_err)?;
-        Ok(Circuit { inner })
-    }
+macro_rules! circuit_methods {
+    ($($fixed:ident),*; $($angle:ident),*) => {
+        #[pymethods]
+        impl Circuit {
+            #[new]
+            fn new(n_qubits: usize) -> PyResult<Self> {
+                let inner = ketforge_core::Circuit::new(n_qubits).map_err(to_py_err)?;
+                Ok(Circuit { inner })
+            }
 
-    fn h(&mut self, target: isize) -> PyResult<()> {
-        // A negative index is out of range, not a Python-style index from the end.
-        let target = usize::try_from(target).unwrap_or(usize::MAX);
-        self.inner.h(target).map_err(to_py_err)
-    }
+            $(
+                fn $fixed<'py>(
+                    mut slf: PyRefMut<'py, Self>,
+                    target: isize,
+                ) -> PyResult<PyRefMut<'py, Self>> {
+                    slf.inner.$fixed(target_index(target)).map_err(to_py_err)?;
+                    Ok(slf)
+                }
+            )*
+
+            $(
+                fn $angle<'py>(
+                    mut slf: PyRefMut<'py, Self>,
+                    target: isize,
+                    theta: f64,
+                ) -> PyResult<PyRefMut<'py, Self>> {
+                    slf.inner
+                        .$angle(target_index(target), theta)
+                        .map_err(to_py_err)?;
+                    Ok(slf)
+                }
+            )*
+        }
+    };
 }
+
+circuit_methods!(h, x, y, z, s, t; phase, rx, ry, rz);
 
 #[pyfunction]
 fn statevector<'py>(py: Python<'py>, circuit: &Circuit) -> Bound<'py, PyArray1<Complex64>> {
     let inner = &circuit.inner;
-    let amplitudes = py.detach(|| inner.statevector().amplitudes().to_vec());
+    let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
     PyArray1::from_vec(py, amplitudes)
 }
 

@@ -43,6 +43,11 @@ impl StateVector {
         &self.amplitudes
     }
 
+    /// Consumes the state and returns its amplitudes without copying.
+    pub fn into_amplitudes(self) -> Vec<Complex64> {
+        self.amplitudes
+    }
+
     /// Applies `gate` to `target` in place; qubit 0 is the least-significant index bit.
     /// Leaves the state unchanged on error.
     pub fn apply(&mut self, gate: &Gate, target: usize) -> Result<(), Error> {
@@ -53,13 +58,15 @@ impl StateVector {
             });
         }
         let m = &gate.matrix;
+        let (m00, m01) = (m.get(0, 0), m.get(0, 1));
+        let (m10, m11) = (m.get(1, 0), m.get(1, 1));
         let stride = 1usize << target;
         for base in (0..self.amplitudes.len()).step_by(2 * stride) {
             for off in 0..stride {
                 let i = base + off;
                 let (a0, a1) = (self.amplitudes[i], self.amplitudes[i + stride]);
-                self.amplitudes[i] = m[0][0] * a0 + m[0][1] * a1;
-                self.amplitudes[i + stride] = m[1][0] * a0 + m[1][1] * a1;
+                self.amplitudes[i] = m00 * a0 + m01 * a1;
+                self.amplitudes[i + stride] = m10 * a0 + m11 * a1;
             }
         }
         Ok(())

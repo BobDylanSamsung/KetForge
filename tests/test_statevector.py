@@ -13,10 +13,27 @@ TOLERANCE = 1e-12
 SQRT_HALF = 1 / np.sqrt(2)
 
 
-def build(n_qubits: int, targets: tuple[int, ...]) -> Circuit:
+FIXED_GATES = ("x", "y", "z", "s", "t")
+PARAMETRISED_GATES = (("phase", "p"), ("rx", "rx"), ("ry", "ry"), ("rz", "rz"))
+ANGLES = (0.3, 1.1, -2.0)
+
+
+def build(
+    n_qubits: int,
+    targets: tuple[int, ...],
+    gate: str | None = None,
+    gate_target: int = 0,
+    angle: float | None = None,
+) -> Circuit:
     circuit = Circuit(n_qubits)
     for target in targets:
         circuit.h(target)
+    if gate is not None:
+        method = getattr(circuit, gate)
+        if angle is None:
+            method(gate_target)
+        else:
+            method(gate_target, angle)
     return circuit
 
 
@@ -61,5 +78,36 @@ def test_statevector_matches_qiskit(n_qubits: int, targets: tuple[int, ...]) -> 
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
     state = statevector(build(n_qubits, targets))
+
+    np.testing.assert_allclose(state, expected, atol=TOLERANCE)
+
+
+@pytest.mark.parametrize("gate", FIXED_GATES)
+@pytest.mark.parametrize("target", range(3))
+def test_fixed_gate_matches_qiskit_after_hadamards(gate: str, target: int) -> None:
+    reference = QuantumCircuit(3)
+    for qubit in range(3):
+        reference.h(qubit)
+    getattr(reference, gate)(target)
+    expected: npt.NDArray[np.complex128] = Statevector(reference).data
+
+    state = statevector(build(3, (0, 1, 2), gate, target))
+
+    np.testing.assert_allclose(state, expected, atol=TOLERANCE)
+
+
+@pytest.mark.parametrize(("gate", "qiskit_gate"), PARAMETRISED_GATES)
+@pytest.mark.parametrize("angle", ANGLES)
+@pytest.mark.parametrize("target", range(3))
+def test_parametrised_gate_matches_qiskit_after_hadamards(
+    gate: str, qiskit_gate: str, angle: float, target: int
+) -> None:
+    reference = QuantumCircuit(3)
+    for qubit in range(3):
+        reference.h(qubit)
+    getattr(reference, qiskit_gate)(angle, target)
+    expected: npt.NDArray[np.complex128] = Statevector(reference).data
+
+    state = statevector(build(3, (0, 1, 2), gate, target, angle))
 
     np.testing.assert_allclose(state, expected, atol=TOLERANCE)
