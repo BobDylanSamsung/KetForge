@@ -8,22 +8,77 @@ pub struct GateOperation {
     gate: Gate,
     target: usize,
     controls: Vec<usize>,
+    control_mask: usize,
 }
 
 impl GateOperation {
-    /// Validates the qubits on an `n_qubits` circuit and builds a gate operation.
-    pub fn new(
-        _n_qubits: usize,
-        _gate: Gate,
-        _target: usize,
-        _controls: &[usize],
+    /// Builds an uncontrolled gate operation, validating the target qubit.
+    pub fn new(n_qubits: usize, gate: Gate, target: usize) -> Result<GateOperation, Error> {
+        Self::validate_target(n_qubits, target)?;
+        Ok(Self::build(gate, target, Vec::new()))
+    }
+
+    /// Builds a controlled gate operation, validating target and control qubits.
+    pub fn controlled(
+        n_qubits: usize,
+        gate: Gate,
+        target: usize,
+        controls: &[usize],
     ) -> Result<GateOperation, Error> {
-        todo!()
+        Self::validate_qubits(n_qubits, target, controls)?;
+        Ok(Self::build(gate, target, controls.to_vec()))
     }
 
     /// Applies the gate to `state`, leaving the state unchanged on error.
-    pub fn apply(&self, _state: &mut StateVector) -> Result<(), Error> {
-        let _ = (&self.gate, self.target, &self.controls);
-        todo!()
+    pub fn apply(&self, state: &mut StateVector) -> Result<(), Error> {
+        self.validate_for(state.n_qubits())?;
+        self.apply_unchecked(state);
+        Ok(())
     }
+
+    pub(crate) fn validate_for(&self, n_qubits: usize) -> Result<(), Error> {
+        Self::validate_qubits(n_qubits, self.target, &self.controls)
+    }
+
+    pub(crate) fn validate_target(n_qubits: usize, target: usize) -> Result<(), Error> {
+        ensure_qubit_in_range(n_qubits, target)
+    }
+
+    pub(crate) fn validate_qubits(
+        n_qubits: usize,
+        target: usize,
+        controls: &[usize],
+    ) -> Result<(), Error> {
+        ensure_qubit_in_range(n_qubits, target)?;
+        for (index, &control) in controls.iter().enumerate() {
+            ensure_qubit_in_range(n_qubits, control)?;
+            if control == target || controls[..index].contains(&control) {
+                return Err(Error::DuplicateQubit { qubit: control });
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn apply_unchecked(&self, state: &mut StateVector) {
+        state.apply_masked(&self.gate, self.target, self.control_mask);
+    }
+
+    fn build(gate: Gate, target: usize, controls: Vec<usize>) -> GateOperation {
+        let control_mask = controls
+            .iter()
+            .fold(0, |mask, &control| mask | (1 << control));
+        GateOperation {
+            gate,
+            target,
+            controls,
+            control_mask,
+        }
+    }
+}
+
+fn ensure_qubit_in_range(n_qubits: usize, qubit: usize) -> Result<(), Error> {
+    if qubit >= n_qubits {
+        return Err(Error::QubitOutOfRange { qubit, n_qubits });
+    }
+    Ok(())
 }

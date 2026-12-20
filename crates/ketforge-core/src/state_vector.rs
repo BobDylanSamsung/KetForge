@@ -48,26 +48,7 @@ impl StateVector {
         self.amplitudes
     }
 
-    /// Applies `gate` to `target` only on basis states where every control bit is 1.
-    /// Leaves the state unchanged on error.
-    pub fn apply_controlled(
-        &mut self,
-        _gate: &Gate,
-        _target: usize,
-        _controls: &[usize],
-    ) -> Result<(), Error> {
-        todo!()
-    }
-
-    /// Applies `gate` to `target` in place; qubit 0 is the least-significant index bit.
-    /// Leaves the state unchanged on error.
-    pub fn apply(&mut self, gate: &Gate, target: usize) -> Result<(), Error> {
-        if target >= self.n_qubits {
-            return Err(Error::QubitOutOfRange {
-                qubit: target,
-                n_qubits: self.n_qubits,
-            });
-        }
+    pub(crate) fn apply_masked(&mut self, gate: &Gate, target: usize, control_mask: usize) {
         let m = &gate.matrix;
         let (m00, m01) = (m.get(0, 0), m.get(0, 1));
         let (m10, m11) = (m.get(1, 0), m.get(1, 1));
@@ -75,11 +56,13 @@ impl StateVector {
         for base in (0..self.amplitudes.len()).step_by(2 * stride) {
             for off in 0..stride {
                 let i = base + off;
+                if (i & control_mask) != control_mask {
+                    continue;
+                }
                 let (a0, a1) = (self.amplitudes[i], self.amplitudes[i + stride]);
                 self.amplitudes[i] = m00 * a0 + m01 * a1;
                 self.amplitudes[i + stride] = m10 * a0 + m11 * a1;
             }
         }
-        Ok(())
     }
 }
