@@ -9,6 +9,7 @@ Deferred work, grouped by the milestone that triggers it. Every entry needs an I
 ## Milestone 2
 
 - **BL-003: Qubit limit for `StateVector::from_amplitudes`.** `StateVector::zero` checks `MAX_QUBITS` before allocating; `from_amplitudes` does not. Decide whether to enforce the limit or document it.
+- **BL-005: Validate `StateVector::from_amplitudes` amplitudes.** Trigger: Milestone 2 initial-state support. `from_amplitudes` accepts non-finite and unnormalised amplitudes; validate finiteness and norm against `1e-8` (`ARCHITECTURE.md` 4.6), choose an error variant for an unnormalised state, pair with `BL-003`, and update the `tests/kernel.rs` case that passes unnormalised `[1.0; 2^n]`.
 
 ## Unscheduled
 
