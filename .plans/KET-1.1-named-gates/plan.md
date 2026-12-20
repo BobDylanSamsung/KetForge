@@ -2,12 +2,13 @@
 
 Requirements and decisions are in `spec.md`. Test-first in every step: write the tests and compiling stubs, show them failing, get review, then implement. Do not edit tests to pass.
 
-- [ ] S1 (RED, core, gates): Tests plus compiling stubs. Satisfies R1, R2, R3. Done when tests are reviewed and `cargo test -p ketforge-core` compiles with the new tests failing.
-  - **Status:** written and failing (16 new cases fail with `todo!()`), awaiting review. Not yet committed.
+- [x] S1 (RED, core, gates): Tests plus compiling stubs. Satisfies R1, R2, R3. Done when tests are reviewed and `cargo test -p ketforge-core` compiles with the new tests failing.
+  - **Status:** committed in `e58f433`.
   - **Files:** `crates/ketforge-core/src/gate.rs` (`x, y, z, s, t, phase(theta), rx, ry, rz`, `todo!()`), `circuit.rs` (matching methods, `todo!()`), `error.rs` (`NonFiniteValue`, see `log.md`), `tests/gates.rs` (new; shared helpers in `tests/common/mod.rs`), `tests/circuit.rs` (gate tests moved out).
   - **Tests:** Y, Z, S, T on `|+>` against known states; `x(1)` on 3 qubits gives index 2; `phase(0.7)` on `|+>`; Rx and Ry on `|0>` and `|+>`, Rz on `|+>`, against closed forms at theta 0.7; `y(2)` on 2 qubits gives `QubitOutOfRange` and leaves the state unchanged; NaN theta gives `NonFiniteValue` for each of phase, rx, ry, rz.
-- [ ] S2 (GREEN, core): Implement. Satisfies R1-R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
+- [x] S2 (GREEN, core): Implement. Satisfies R1-R3. Done when `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
   - Matrices with `Complex64::from_polar`; rename the `_`-prefixed stub parameters; add private `Circuit::push` (range check) and move `h`'s check into it; theta finiteness check shared by the four parametrised methods.
+  - **Status:** implemented; `just rust` passes; deviations recorded in `log.md`.
 - [ ] S3 (RED+GREEN, core, validation and move): Satisfies R6, R7. Done when `just rust` passes after the tests are reviewed.
   - **Tests:** `Gate::new` rejects a non-unitary matrix and a NaN/inf entry, and accepts X within 1e-8 (one case per branch); `into_amplitudes` returns the amplitudes.
   - **Changes:** `Gate::new` validates (D3); `pub(crate)` unchecked constructor for named gates; add `Error::NotUnitary` with `Display` (`NonFiniteValue` exists from S1); adapt `tests/kernel.rs:160,177`; add `StateVector::into_amplitudes`.
