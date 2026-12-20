@@ -2,7 +2,7 @@
 
 Ticket: `KET-1.2` (local ID). Work package 1.2 of Milestone 1. Resolves `BL-001`. Roadmap: `.plans/KET-1.1-named-gates/spec.md`.
 
-**Status:** Refined after KET-1.1; decisions agreed before S1. Revised after S1 feedback to use a gate-operation type that owns placement validation and application.
+**Status:** Complete.
 
 ## Goal
 

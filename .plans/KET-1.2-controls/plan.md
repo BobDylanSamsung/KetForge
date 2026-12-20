@@ -34,8 +34,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
   - **Gotchas:** mask check on lower index of pair is valid because target is not in the mask. `GateOperation` fields private; `GateOperation::apply` and `Circuit::apply` must leave state/circuit unchanged on error. Placement validation before angle construction preserves D3 precedence. Mask 0 must run the unchanged loop path.
   - **Done when:** `just rust` passes and `cargo tree -p ketforge-core -e normal | grep -Ei 'pyo3|numpy'` is empty.
 
-- [ ] S3 (RED, Python): Tests plus stubs for `controls=` on every gate method and the wrappers. Satisfies R1, R2, R3, R5, R6.
-  - **Status:** not started.
+- [x] S3 (RED, Python): Tests plus stubs for `controls=` on every gate method and the wrappers. Satisfies R1, R2, R3, R5, R6.
+  - **Status:** done; 41 controls tests pass after S4; not committed.
   - **Files:**
     - `python/ketforge/_ketforge.pyi`: import `Sequence` from `collections.abc`; add keyword-only `controls: Sequence[int] | None = None` to all ten methods; add `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)` returning `Circuit`.
     - `crates/ketforge-py/src/lib.rs`: import `Gate`, `GateOperation`; add `control_indices(Option<Vec<isize>>) -> Vec<usize>` stub returning empty for `None` and `todo!()` for `Some`. Extend `circuit_methods!` to take each gate's core method and `Gate` constructor mapping in both fixed and angle arms; add `#[pyo3(signature = (target, *, controls = None))]`, `controls: Option<Vec<isize>>`, and the branch: empty controls calls the existing core method; non-empty builds the matching `Gate`, `GateOperation::controlled(slf.inner.n_qubits(), gate, target, &controls)`, and `slf.inner.apply(operation)`. Add four wrapper pymethod stubs with `todo!()`.
@@ -47,19 +47,20 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
     - `test_duplicate_qubit_raises_value_error`: cases `circuit.x(0, controls=[0])` (control equals target) and `circuit.x(0, controls=[1, 1])` on 2 qubits; expects `ValueError` matching `appears more than once`.
     - `test_controlled_calls_return_the_same_circuit_for_chaining`: `circuit.x(0, controls=[1])`, `circuit.cx(1, 0)` and `circuit.cp(1, 0, 0.5)` on 2 qubits each return the circuit itself. Catches wrapper and controlled binding paths forgetting `PyRefMut` return.
     - `test_controls_none_and_empty_list_match_omitted_controls`: parameterised `[None, []]`; `Circuit(1).x(0, controls=controls)` matches `Circuit(1).x(0)`. Catches the `Option` empty branch.
+    - `test_custom_circuits_match_qiskit`: Bell, mixed 3-qubit and mixed 4-qubit chained circuits using named gates, `controls=`, wrappers and multiple controls, compared with Qiskit within 1e-12. Added at user request during S4.
   - **Gotchas:** verify the `#[pyo3(signature = ...)]` attribute and `Gate` constructor mapping emitted inside `circuit_methods!` build for both macro arms. Do not convert controls to `Vec<usize>` in the binding; negative indices must flow through `target_index` to the core `IndexError`. Qiskit `cp` takes theta first; translation belongs in the test helper only. Controlled bindings build `Gate` before `GateOperation`, so mixed non-finite-angle and invalid-placement errors report angle first; uncontrolled calls keep KET-1.1 precedence.
   - **Done when:** tests are reviewed, `just python` builds with the new tests failing, and ruff and mypy are clean.
 
-- [ ] S4 (GREEN, Python): Implement the bindings for `controls=` and wrappers. Satisfies R1, R2, R3, R5, R6.
-  - **Status:** not started.
+- [x] S4 (GREEN, Python): Implement the bindings for `controls=` and wrappers. Satisfies R1, R2, R3, R5, R6.
+  - **Status:** done; `just check` passes (126 pytest cases); not committed.
   - **Files:**
     - `crates/ketforge-py/src/lib.rs`: `control_indices` maps `controls.unwrap_or_default()` entries through `target_index`; remove the `todo!()` paths; wrappers `cx`, `cz`, `cp`, `ccx` convert qubit arguments with `target_index` and call `slf.inner.cx/cz/cp/ccx`, returning `slf`. Keep `to_py_err` unchanged: `DuplicateQubit` falls through to `ValueError`.
     - Verify `python/ketforge/_ketforge.pyi` from S3 matches the implemented signatures.
   - **Gotchas:** rebuild with `just setup` before pytest if running pytest alone; `just python` runs the build. All checks and maths stay in the core.
   - **Done when:** `just check` passes.
 
-- [ ] S5 (docs): Record decisions, update architecture and user docs. Satisfies R6.
-  - **Status:** not started.
+- [x] S5 (docs): Record decisions, update architecture and user docs. Satisfies R6.
+  - **Status:** done; `DEC-005` recorded, `BL-001` closed; `just check` passes; not committed.
   - **Files:**
     - `docs/DECISIONS.md`: append `DEC-005` (date, KET-1.2) recording D1 to D4: `GateOperation` public type owning placement validation and application, `Circuit::apply`, unchanged ten core gate method signatures, masked kernel, `DuplicateQubit` and Python contract; note it supersedes `(Gate, Target)` storage in `DEC-002`; close `BL-001`.
     - `docs/BACKLOG.md`: remove `BL-001` and the empty Milestone 1 heading.

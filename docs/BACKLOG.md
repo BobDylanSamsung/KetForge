@@ -2,10 +2,6 @@
 
 Deferred work, grouped by the milestone that triggers it. Every entry needs an ID, a trigger and a one-line description. Decided questions go in `DECISIONS.md`.
 
-## Milestone 1
-
-- **BL-001: Controls representation (KET-1.2).** Decide whether controls are an extra `apply` argument or a placed-gate type `{ gate, target, controls }` that circuits store. Keep `Op` for the enum in `ARCHITECTURE.md` §4.3.
-
 ## Milestone 2
 
 - **BL-003: Qubit limit for `StateVector::from_amplitudes`.** `StateVector::zero` checks `MAX_QUBITS` before allocating; `from_amplitudes` does not. Decide whether to enforce the limit or document it.
