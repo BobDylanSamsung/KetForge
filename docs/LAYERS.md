@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit`, `h` and `statevector`, and sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates and `statevector`, and sampling is not yet implemented.
 
 ## Overview
 
@@ -62,8 +62,8 @@ Everything runs in one process. The layers are code boundaries, not services. De
 
 **Purpose:** show the simulator is correct, independently of its own code.
 
-- **Rust unit tests** live next to the core code and run with `cargo test`, with no Python involved.
-- **Python tests** in `tests/` check results through the public API against analytical answers, a small NumPy Kronecker-product reference and Qiskit (a development dependency only).
+- **Rust tests** live in `crates/ketforge-core/tests/` (plus unit tests inside the crate where needed) and run with `cargo test`, with no Python involved.
+- **Python tests** in `tests/` check results through the public API against analytical answers and Qiskit (a development dependency only).
 
 Production code never depends on this layer.
 

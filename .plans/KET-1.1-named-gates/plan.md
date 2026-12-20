@@ -20,9 +20,10 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 - [x] S5 (GREEN, Python): Implement bindings. Satisfies R3-R5, R7, R8. Done when `just check` passes.
   - Shared `target_index(isize) -> usize` helper (negative becomes `usize::MAX`); all gate methods return `PyRefMut<Self>`, via `macro_rules!` for the named gates; `statevector` moves the `Vec` with `into_amplitudes`. Rebuild with `just setup` before pytest.
   - **Status:** implemented; `just check` passes (85 pytest cases).
-- [ ] S6: Docs. Done when `just check` passes and:
+- [x] S6: Docs. Done when `just check` passes and:
   - `docs/DECISIONS.md` has `DEC-003` (M1 split, Kronecker dropped, D3, D4, D5);
   - `docs/IMPLEMENTATION_PLAN.md` M1 bullets match the split (Kronecker bullet removed);
   - `docs/BACKLOG.md`: `BL-001` names KET-1.2 and `BL-002` is removed (decided in D3);
   - `docs/ARCHITECTURE.md` 4.4 says the core owns `Circuit` and the Python `Circuit` wraps it (`DEC-002`), and 4.3/4.6 note that `from_amplitudes` does not yet enforce `MAX_QUBITS` (`BL-003`);
   - the README lists the available gates.
+  - **Status:** done; `just check` passes.

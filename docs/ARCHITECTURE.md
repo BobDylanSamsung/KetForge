@@ -53,15 +53,15 @@ The core is a separate crate with no PyO3 dependency, so the compiler enforces t
 
 ### 4.3 Internal operation
 
-A `Gate` is a single-qubit 2x2 matrix and knows nothing about where it acts:
+A `Gate` is a single-qubit 2x2 matrix and knows nothing about where it acts. Its matrix is a validated `UnitaryMatrix<const N: usize>`, a newtype around `[[Complex64; N]; N]` that can only be built through its finiteness-and-unitarity constructor or a crate-private unchecked path:
 
 ```rust
 struct Gate {
-    matrix: [[Complex64; 2]; 2],
+    matrix: UnitaryMatrix<2>,
 }
 ```
 
-Placement is passed separately: `StateVector::apply(&gate, target)`. Milestone 1 adds controls, either as an extra argument or as a placed-gate type holding `gate`, `target` and `controls`; circuits store that placed form.
+`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction. Placement is passed separately: `StateVector::apply(&gate, target)`. `Circuit` stores `(Gate, Target)` with a private validated target newtype. Milestone 1 adds controls, either as an extra argument or as a placed-gate type holding `gate`, `target` and `controls`; circuits store that placed form.
 
 Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
 
@@ -76,11 +76,11 @@ struct StateVector {
 }
 ```
 
-`StateVector::zero(n)` builds `|0...0>`, `from_amplitudes` accepts any power-of-two length of at least 2, and `apply` updates the amplitudes in place, returning an error and leaving the state unchanged if the target is out of range.
+`StateVector::zero(n)` builds `|0...0>`, `from_amplitudes` accepts any power-of-two length of at least 2 (it does not yet enforce `MAX_QUBITS`, `BL-003`), and `apply` updates the amplitudes in place, returning an error and leaving the state unchanged if the target is out of range.
 
 ### 4.4 Python boundary
 
-- `Circuit` is a Rust type exposed through **PyO3**. There is one circuit representation and no serialisation layer.
+- `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
 - `statevector(circuit)` and `sample(circuit, shots, seed=None)` are separate functions. There is no simulator object until there is configuration for it to hold.
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
 - State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
@@ -99,7 +99,8 @@ struct StateVector {
 - Reject invalid gates **when they are added**, so `circuit.h(5)` on a one-qubit circuit fails on that line.
 - Reject non-finite values, non-unitary matrices and unnormalised states. **Do not rescale input silently.**
 - Input tolerance is `1e-8`, applied to each element of `U†U − I` and to `|‖ψ‖² − 1|`.
-- The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error.
+- The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error. `from_amplitudes` does not yet enforce this limit (`BL-003`).
+- Named gates skip the unitarity scan; their matrices are unitary by construction.
 
 ### 4.7 Measurement
 

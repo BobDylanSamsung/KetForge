@@ -4,7 +4,7 @@
 
 An educational quantum-circuit state-vector simulator. The simulation core is written in Rust and used through a Python interface. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-The simulator currently supports Hadamard gates on up to 28 qubits and returns the final state vector. More gates, sampling and algorithms follow the plan.
+The simulator currently supports named single-qubit gates on up to 28 qubits and returns the final state vector. More gates, sampling and algorithms follow the plan.
 
 ## Setup
 
@@ -23,13 +23,15 @@ circuit.h(0)
 statevector(circuit)  # array([0.70710678+0.j, 0.70710678+0.j]), dtype complex128
 ```
 
-Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range qubit raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line.
+Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method returns the circuit, so calls chain: `circuit.h(0).x(1)`.
+
+Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range qubit raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line. A non-finite angle raises `ValueError`.
 
 ## Call path
 
 1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. The core validates each call, and core errors become `IndexError` (qubit out of range) or `ValueError`.
 2. `statevector(circuit)` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each gate in order.
-3. The bindings copy the amplitudes into a `complex128` NumPy array and return it.
+3. The bindings move the amplitude buffer into a `complex128` NumPy array and return it.
 
 ## Checks
 
@@ -46,7 +48,7 @@ just fix     # apply formatting and lint fixes
 crates/ketforge-core/   Rust simulation core (no Python dependency)
 crates/ketforge-py/     PyO3 bindings that expose the core to Python
 python/ketforge/        Python package, type stubs and user-facing API
-tests/                  Python tests: analytical, NumPy and Qiskit references
+tests/                  Python tests: analytical and Qiskit references
 docs/                   architecture, implementation plan and layer guide
 justfile                one-command setup, checks and fixes
 ```
