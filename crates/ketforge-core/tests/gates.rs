@@ -1,4 +1,4 @@
-use ketforge_core::{Circuit, Complex64, Error};
+use ketforge_core::{Circuit, Complex64, Error, Gate};
 use rstest::rstest;
 
 mod common;
@@ -19,6 +19,50 @@ fn plus_circuit() -> Circuit {
 
 fn pair(a: Complex64, b: Complex64) -> [Complex64; 2] {
     [a * FRAC_1_SQRT_2, b * FRAC_1_SQRT_2]
+}
+
+#[rstest]
+#[case::non_unitary(
+    [[real(1.0), real(0.0)], [real(0.0), real(1.0 + 1e-8)]],
+    Error::NotUnitary
+)]
+#[case::nan_entry(
+    [[real(f64::NAN), real(0.0)], [real(0.0), real(1.0)]],
+    Error::NonFiniteValue
+)]
+#[case::infinite_entry(
+    [[real(f64::INFINITY), real(0.0)], [real(0.0), real(1.0)]],
+    Error::NonFiniteValue
+)]
+fn gate_new_rejects_a_non_unitary_or_non_finite_matrix(
+    #[case] matrix: [[Complex64; 2]; 2],
+    #[case] expected: Error,
+) {
+    let result = Gate::new(matrix);
+
+    assert_eq!(result.unwrap_err(), expected);
+}
+
+#[test]
+fn gate_new_accepts_a_matrix_unitary_within_tolerance() {
+    let matrix = [[real(1.0), real(0.0)], [real(0.0), real(1.0 + 1e-9)]];
+
+    assert!(Gate::new(matrix).is_ok());
+}
+
+#[rstest]
+#[case::x(
+    [[Complex64::ZERO, Complex64::ONE], [Complex64::ONE, Complex64::ZERO]],
+    Gate::x()
+)]
+#[case::y(
+    [[Complex64::ZERO, -Complex64::I], [Complex64::I, Complex64::ZERO]],
+    Gate::y()
+)]
+fn gate_new_accepts_unitary_matrices(#[case] matrix: [[Complex64; 2]; 2], #[case] expected: Gate) {
+    let gate = Gate::new(matrix).unwrap();
+
+    assert_eq!(gate, expected);
 }
 
 #[rstest]

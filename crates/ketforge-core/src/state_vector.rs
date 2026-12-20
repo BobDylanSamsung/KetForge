@@ -43,6 +43,11 @@ impl StateVector {
         &self.amplitudes
     }
 
+    /// Consumes the state and returns its amplitudes without copying.
+    pub fn into_amplitudes(self) -> Vec<Complex64> {
+        todo!()
+    }
+
     /// Applies `gate` to `target` in place; qubit 0 is the least-significant index bit.
     /// Leaves the state unchanged on error.
     pub fn apply(&mut self, gate: &Gate, target: usize) -> Result<(), Error> {

@@ -157,7 +157,9 @@ fn custom_gate_matches_dense_kronecker_product_reference(n_qubits: usize, target
     let mut state = input.clone();
     let expected = apply_via_kronecker_product(matrix, target_qubit, input.amplitudes());
 
-    state.apply(&Gate::new(matrix), target_qubit).unwrap();
+    state
+        .apply(&Gate::new(matrix).unwrap(), target_qubit)
+        .unwrap();
 
     assert_states_close(state.amplitudes(), &expected);
 }
@@ -174,7 +176,9 @@ fn x_gate_flips_the_target_bit_of_every_basis_state_index(n_qubits: usize, targe
         .map(|index| input.amplitudes()[index ^ target_bit])
         .collect();
 
-    state.apply(&Gate::new(pauli_x), target_qubit).unwrap();
+    state
+        .apply(&Gate::new(pauli_x).unwrap(), target_qubit)
+        .unwrap();
 
     assert_eq!(state.amplitudes(), expected.as_slice());
 }
@@ -239,6 +243,16 @@ fn gate_on_out_of_range_qubit_errors_and_leaves_state_unchanged() {
         }
     );
     assert_eq!(state, input);
+}
+
+#[test]
+fn into_amplitudes_returns_the_state_amplitudes() {
+    let state = test_state(2);
+    let amplitudes = state.amplitudes().to_vec();
+
+    let consumed = state.into_amplitudes();
+
+    assert_eq!(consumed, amplitudes);
 }
 
 /// Amplitudes whose length is a power of two become a state with the matching qubit count.

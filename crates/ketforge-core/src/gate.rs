@@ -19,20 +19,25 @@ pub struct Gate {
 }
 
 impl Gate {
-    /// Creates a gate from a 2x2 matrix.
-    pub fn new(matrix: [[Complex64; 2]; 2]) -> Gate {
+    /// Creates a gate from a 2x2 unitary matrix.
+    pub fn new(matrix: [[Complex64; 2]; 2]) -> Result<Gate, Error> {
+        let _ = matrix;
+        todo!()
+    }
+
+    pub(crate) fn new_unchecked(matrix: [[Complex64; 2]; 2]) -> Gate {
         Gate { matrix }
     }
 
     /// Hadamard gate.
     pub fn hadamard() -> Gate {
         let h = Complex64::new(FRAC_1_SQRT_2, 0.0);
-        Gate::new([[h, h], [h, -h]])
+        Gate::new_unchecked([[h, h], [h, -h]])
     }
 
     /// Pauli-X (NOT) gate.
     pub fn x() -> Gate {
-        Gate::new([
+        Gate::new_unchecked([
             [Complex64::ZERO, Complex64::ONE],
             [Complex64::ONE, Complex64::ZERO],
         ])
@@ -40,7 +45,7 @@ impl Gate {
 
     /// Pauli-Y gate.
     pub fn y() -> Gate {
-        Gate::new([
+        Gate::new_unchecked([
             [Complex64::ZERO, -Complex64::I],
             [Complex64::I, Complex64::ZERO],
         ])
@@ -48,7 +53,7 @@ impl Gate {
 
     /// Pauli-Z gate.
     pub fn z() -> Gate {
-        Gate::new([
+        Gate::new_unchecked([
             [Complex64::ONE, Complex64::ZERO],
             [Complex64::ZERO, -Complex64::ONE],
         ])
@@ -71,7 +76,7 @@ impl Gate {
     }
 
     fn phase_unchecked(theta: f64) -> Gate {
-        Gate::new([
+        Gate::new_unchecked([
             [Complex64::ONE, Complex64::ZERO],
             [Complex64::ZERO, Complex64::from_polar(1.0, theta)],
         ])
@@ -94,7 +99,7 @@ impl Gate {
             }
         }
 
-        Self::new(matrix)
+        Self::new_unchecked(matrix)
     }
 
     /// Rotation `exp(-i*theta*X/2)`. Returns `Error::NonFiniteValue` if `theta` is not finite.
