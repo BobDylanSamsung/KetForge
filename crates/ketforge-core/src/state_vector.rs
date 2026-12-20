@@ -48,6 +48,17 @@ impl StateVector {
         self.amplitudes
     }
 
+    /// Applies `gate` to `target` only on basis states where every control bit is 1.
+    /// Leaves the state unchanged on error.
+    pub fn apply_controlled(
+        &mut self,
+        _gate: &Gate,
+        _target: usize,
+        _controls: &[usize],
+    ) -> Result<(), Error> {
+        todo!()
+    }
+
     /// Applies `gate` to `target` in place; qubit 0 is the least-significant index bit.
     /// Leaves the state unchanged on error.
     pub fn apply(&mut self, gate: &Gate, target: usize) -> Result<(), Error> {

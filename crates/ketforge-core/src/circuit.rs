@@ -1,5 +1,6 @@
 use crate::error::Error;
 use crate::gate::Gate;
+use crate::gate_operation::GateOperation;
 use crate::limits::check_qubit_count;
 use crate::state_vector::StateVector;
 
@@ -96,6 +97,31 @@ impl Circuit {
         let target = self.validate_target(target)?;
         self.push(Gate::rz(theta)?, target);
         Ok(())
+    }
+
+    /// Appends a CNOT gate controlled by `control` targeting `target`.
+    pub fn cx(&mut self, _control: usize, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a controlled-Z gate controlled by `control` targeting `target`.
+    pub fn cz(&mut self, _control: usize, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a controlled-phase gate by `theta` controlled by `control` targeting `target`.
+    pub fn cp(&mut self, _control: usize, _target: usize, _theta: f64) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Appends a Toffoli gate controlled by `control1` and `control2` targeting `target`.
+    pub fn ccx(&mut self, _control1: usize, _control2: usize, _target: usize) -> Result<(), Error> {
+        todo!()
+    }
+
+    /// Adds a gate operation to the circuit, leaving the circuit unchanged on error.
+    pub fn apply(&mut self, _operation: GateOperation) -> Result<(), Error> {
+        todo!()
     }
 
     fn validate_target(&self, target: usize) -> Result<Target, Error> {
