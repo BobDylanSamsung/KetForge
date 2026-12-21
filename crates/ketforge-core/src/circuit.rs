@@ -121,6 +121,15 @@ impl Circuit {
         )?)
     }
 
+    /// Appends a SWAP gate between two qubits, leaving the circuit unchanged on error.
+    /// A SWAP gate can be decomposed into 3 cx gates
+    pub fn swap(&mut self, target1: usize, target2: usize) -> Result<(), Error> {
+        self.cx(target1, target2)?;
+        self.cx(target2, target1)?;
+        self.cx(target1, target2)?;
+        Ok(())
+    }
+
     /// Appends a gate operation for later execution, leaving the circuit unchanged on error.
     pub fn add_gate(&mut self, operation: GateOperation) -> Result<(), Error> {
         operation.validate_for(self.n_qubits)?;

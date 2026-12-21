@@ -34,7 +34,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Done when:** `just check` passes and `tests/test_custom_gate.py` passes.
 
 - [ ] S3 (RED, core): Tests plus stub for `Circuit::swap`. Satisfies R2.
-  - **Status:** not started.
+  - **Status:** tests and stub written, awaiting review.
   - **Files:**
     - `crates/ketforge-core/src/circuit.rs`: add `pub fn swap(&mut self, _target1: usize, _target2: usize) -> Result<(), Error>` stub (`todo!()`).
     - `crates/ketforge-core/tests/swap.rs` (new): basis, superposition, invalid placement tests.
