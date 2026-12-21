@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.statevector()` and Bell/GHZ examples; sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.run(initial_state=...)` returning a `StateVector` with `amplitudes()` and `probabilities()`, and Bell/GHZ examples; sampling is not yet implemented.
 
 ## Overview
 
@@ -38,7 +38,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 
 **Owns:**
 - The Python-facing `Circuit` class, which wraps the core's circuit representation.
-- Conversion of arguments in, including `controls` to qubit indices and array-like gate matrices to 2x2 `Complex64` entries, and construction of `GateOperation`s through core constructors, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
+- Conversion of arguments in, including `controls` to qubit indices and array-like gate matrices to 2x2 `Complex64` entries, and construction of `GateOperation`s through core constructors, and of results out (a `StateVector` wrapper whose read-outs are NumPy `complex128` and `float64` arrays, counts as `dict[str, int]`).
 - Mapping core errors to Python exceptions, so `circuit.h(5)` on a one-qubit circuit fails on that line.
 - Releasing the GIL while the core runs.
 
@@ -73,16 +73,16 @@ Production code never depends on this layer.
 **State vector**
 
 1. Python builds a `Circuit` by calling methods such as `circuit.h(0)` or `circuit.x(1, controls=[0])`. Each call crosses into Rust once, and the core validates it immediately.
-2. `circuit.statevector()` makes one call into the bindings.
-3. The bindings pass the circuit to the core, which applies each `GateOperation` in order.
-4. The core returns the amplitudes, and the bindings hand them to Python as a `complex128` NumPy array.
+2. `circuit.run(initial_state=...)` makes one call into the bindings. A supplied `StateVector` is cloned and an array-like is validated through `StateVector::from_amplitudes`, so Python's original is never modified.
+3. The bindings pass the circuit to the core, which applies each `GateOperation` in order (`Circuit::run`, or `Circuit::run_on` for a supplied state).
+4. The core returns the final state, and the bindings wrap it in a `StateVector`. `amplitudes()` and `probabilities()` copy it into NumPy arrays on request.
 
 **Custom gate and SWAP**
 
 1. `circuit.add_gate(matrix, target, controls=...)` enters the bindings, which extract any array-like NumPy can convert to `complex128`, check the 2x2 shape and copy the four entries. `Gate::new` validates finiteness and unitarity; `GateOperation::new` or `GateOperation::controlled` validates placement; core `Circuit::add_gate` appends the operation. Invalid input raises `ValueError` and leaves the circuit unchanged.
 2. `circuit.swap(target1, target2)` calls core `Circuit::swap`, which appends three CNOT `GateOperation`s; there is no separate SWAP kernel.
 
-**Sampling** follows the same path: Python calls `circuit.sample(shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
+**Sampling** follows the same path: Python calls `circuit.run()` once, then `state.sample(shots, seed=None)` on the result; the core samples the final probabilities and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
 
 **Conventions shared by all layers**
 - Qubit 0 is the least-significant bit of a basis-state index (little-endian, as in Qiskit).

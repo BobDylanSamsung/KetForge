@@ -1,8 +1,7 @@
 use num_complex::Complex64;
 
 use crate::error::Error;
-
-const UNITARY_TOLERANCE: f64 = 1e-8;
+use crate::limits::INPUT_TOLERANCE;
 
 /// A square matrix that passed finiteness and unitarity checks.
 #[derive(Debug, Clone, PartialEq)]
@@ -15,7 +14,7 @@ impl<const N: usize> UnitaryMatrix<N> {
         if !is_finite(entries) {
             return Err(Error::NonFiniteValue);
         }
-        if !is_unitary(N, entries, UNITARY_TOLERANCE) {
+        if !is_unitary(N, entries, INPUT_TOLERANCE) {
             return Err(Error::NotUnitary);
         }
         Ok(Self(matrix))

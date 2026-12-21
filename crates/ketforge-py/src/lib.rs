@@ -1,11 +1,13 @@
 //! Python bindings for KetForge.
 
 use ketforge_core::{Gate, GateOperation};
-use numpy::{AllowTypeChange, Complex64, PyArray1, PyArrayLike2};
+use numpy::{AllowTypeChange, Complex64, PyArray1, PyArrayLike1, PyArrayLike2};
 use pyo3::exceptions::{PyIndexError, PyValueError};
 use pyo3::prelude::*;
 
 const INVALID_MATRIX_MESSAGE: &str = "gate matrix must be a 2x2 complex array";
+const REPR_AMPLITUDES: usize = 8;
+const INVALID_STATE_MESSAGE: &str = "state amplitudes must be a 1-D complex array";
 
 fn to_py_err(error: ketforge_core::Error) -> PyErr {
     let message = error.to_string();
@@ -26,6 +28,13 @@ fn extract_2x2(matrix: &Bound<'_, PyAny>) -> PyResult<[[Complex64; 2]; 2]> {
     Ok([[view[[0, 0]], view[[0, 1]]], [view[[1, 0]], view[[1, 1]]]])
 }
 
+fn extract_state(amplitudes: &Bound<'_, PyAny>) -> PyResult<ketforge_core::StateVector> {
+    let array: PyArrayLike1<'_, Complex64, AllowTypeChange> = amplitudes
+        .extract()
+        .map_err(|_| PyValueError::new_err(INVALID_STATE_MESSAGE))?;
+    ketforge_core::StateVector::from_amplitudes(array.as_array().to_vec()).map_err(to_py_err)
+}
+
 /// Converts a Python target; negative indices are out of range, not from the end.
 fn target_index(target: isize) -> usize {
     usize::try_from(target).unwrap_or(usize::MAX)
@@ -42,6 +51,83 @@ fn control_indices(controls: Option<Vec<isize>>) -> Vec<usize> {
 #[pyfunction]
 fn core_version() -> &'static str {
     ketforge_core::version()
+}
+
+#[pyclass(module = "ketforge._ketforge", frozen)]
+struct StateVector {
+    inner: ketforge_core::StateVector,
+}
+
+#[pymethods]
+impl StateVector {
+    #[new]
+    fn new(amplitudes: &Bound<'_, PyAny>) -> PyResult<Self> {
+        Ok(StateVector {
+            inner: extract_state(amplitudes)?,
+        })
+    }
+
+    #[staticmethod]
+    fn zero(n_qubits: usize) -> PyResult<Self> {
+        let inner = ketforge_core::StateVector::zero(n_qubits).map_err(to_py_err)?;
+        Ok(StateVector { inner })
+    }
+
+    #[getter]
+    fn n_qubits(&self) -> usize {
+        self.inner.n_qubits()
+    }
+
+    fn amplitudes<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
+        PyArray1::from_slice(py, self.inner.amplitudes())
+    }
+
+    fn probabilities<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        PyArray1::from_vec(py, self.inner.probabilities())
+    }
+
+    #[pyo3(signature = (dtype = None, copy = None))]
+    fn __array__<'py>(
+        &self,
+        py: Python<'py>,
+        dtype: Option<Bound<'py, PyAny>>,
+        copy: Option<bool>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        if copy == Some(false) {
+            return Err(PyValueError::new_err(
+                "amplitudes are always copied into a NumPy array",
+            ));
+        }
+        let array = self.amplitudes(py).into_any();
+        match dtype {
+            Some(dtype) => array.call_method1("astype", (dtype,)),
+            None => Ok(array),
+        }
+    }
+
+    fn __len__(&self) -> usize {
+        self.inner.amplitudes().len()
+    }
+
+    fn __repr__(&self) -> String {
+        let amplitudes = self.inner.amplitudes();
+        let shown: Vec<String> = amplitudes
+            .iter()
+            .take(REPR_AMPLITUDES)
+            .map(|a| format!("{:.4}{:+.4}j", a.re, a.im))
+            .collect();
+        let ellipsis = if amplitudes.len() > REPR_AMPLITUDES {
+            ", ..."
+        } else {
+            ""
+        };
+        format!(
+            "StateVector(n_qubits={}, amplitudes=[{}{}])",
+            self.inner.n_qubits(),
+            shown.join(", "),
+            ellipsis
+        )
+    }
 }
 
 #[pyclass(module = "ketforge._ketforge")]
@@ -193,10 +279,25 @@ macro_rules! circuit_methods {
                 Ok(slf)
             }
 
-            fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
-                let inner = &self.inner;
-                let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
-                PyArray1::from_vec(py, amplitudes)
+            #[pyo3(signature = (*, initial_state = None))]
+            fn run(
+                &self,
+                py: Python<'_>,
+                initial_state: Option<&Bound<'_, PyAny>>,
+            ) -> PyResult<StateVector> {
+                let circuit = &self.inner;
+                let inner = match initial_state {
+                    None => py.detach(|| circuit.run()),
+                    Some(initial) => {
+                        let mut state = match initial.cast::<StateVector>() {
+                            Ok(existing) => existing.get().inner.clone(),
+                            Err(_) => extract_state(initial)?,
+                        };
+                        py.detach(|| circuit.run_on(&mut state)).map_err(to_py_err)?;
+                        state
+                    }
+                };
+                Ok(StateVector { inner })
             }
         }
     };
@@ -218,5 +319,6 @@ circuit_methods!(
 #[pymodule]
 fn _ketforge(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
-    m.add_class::<Circuit>()
+    m.add_class::<Circuit>()?;
+    m.add_class::<StateVector>()
 }

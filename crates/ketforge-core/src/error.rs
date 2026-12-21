@@ -14,10 +14,14 @@ pub enum Error {
     DuplicateQubit { qubit: usize },
     /// A state length is not a power of two (at least 2).
     InvalidStateLength { len: usize },
-    /// A gate parameter is NaN or infinite.
+    /// A gate parameter, matrix entry or amplitude is NaN or infinite.
     NonFiniteValue,
     /// A gate matrix is not unitary.
     NotUnitary,
+    /// A state's squared norm differs from 1 by more than the input tolerance.
+    NotNormalised,
+    /// A state's qubit count differs from the circuit's.
+    StateSizeMismatch { expected: usize, actual: usize },
 }
 
 impl fmt::Display for Error {
@@ -36,8 +40,12 @@ impl fmt::Display for Error {
             Error::InvalidStateLength { len } => {
                 write!(f, "state length {len} is not a power of two of at least 2")
             }
-            Error::NonFiniteValue => write!(f, "gate parameters must be finite"),
+            Error::NonFiniteValue => write!(f, "input values must be finite"),
             Error::NotUnitary => write!(f, "gate matrix is not unitary"),
+            Error::NotNormalised => write!(f, "state is not normalised"),
+            Error::StateSizeMismatch { expected, actual } => {
+                write!(f, "state has {actual} qubits; the circuit has {expected}")
+            }
         }
     }
 }

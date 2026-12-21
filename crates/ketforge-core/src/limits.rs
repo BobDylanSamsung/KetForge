@@ -4,6 +4,9 @@ use crate::error::Error;
 /// Each extra qubit doubles memory.
 pub const MAX_QUBITS: usize = 28;
 
+/// Absolute tolerance for user-supplied matrices (unitarity) and states (norm).
+pub(crate) const INPUT_TOLERANCE: f64 = 1e-8;
+
 /// Checks `1 <= n_qubits <= MAX_QUBITS` without allocating.
 pub(crate) fn check_qubit_count(n_qubits: usize) -> Result<(), Error> {
     if n_qubits == 0 {

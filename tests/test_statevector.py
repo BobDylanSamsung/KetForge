@@ -46,8 +46,8 @@ def target_subsets() -> list[Any]:
     ]
 
 
-def test_statevector_is_a_one_dimensional_complex128_array() -> None:
-    state = build(3, (0,)).statevector()
+def test_amplitudes_are_a_one_dimensional_complex128_array() -> None:
+    state = build(3, (0,)).run().amplitudes()
 
     assert isinstance(state, np.ndarray)
     assert state.dtype == np.complex128
@@ -59,13 +59,13 @@ def test_h_populates_index_zero_and_the_targets_bit(target: int, populated_index
     expected = np.zeros(8, dtype=np.complex128)
     expected[[0, populated_index]] = SQRT_HALF
 
-    state = build(3, (target,)).statevector()
+    state = build(3, (target,)).run()
 
     np.testing.assert_allclose(state, expected, atol=TOLERANCE)
 
 
 def test_statevector_has_unit_norm() -> None:
-    state = build(4, (0, 1, 2, 3)).statevector()
+    state = build(4, (0, 1, 2, 3)).run()
 
     assert abs(np.linalg.norm(state) - 1) < TOLERANCE
 
@@ -77,7 +77,7 @@ def test_statevector_matches_qiskit(n_qubits: int, targets: tuple[int, ...]) -> 
         reference.h(target)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    state = build(n_qubits, targets).statevector()
+    state = build(n_qubits, targets).run()
 
     np.testing.assert_allclose(state, expected, atol=TOLERANCE)
 
@@ -91,7 +91,7 @@ def test_fixed_gate_matches_qiskit_after_hadamards(gate: str, target: int) -> No
     getattr(reference, gate)(target)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    state = build(3, (0, 1, 2), gate, target).statevector()
+    state = build(3, (0, 1, 2), gate, target).run()
 
     np.testing.assert_allclose(state, expected, atol=TOLERANCE)
 
@@ -108,6 +108,6 @@ def test_parametrised_gate_matches_qiskit_after_hadamards(
     getattr(reference, qiskit_gate)(angle, target)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    state = build(3, (0, 1, 2), gate, target, angle).statevector()
+    state = build(3, (0, 1, 2), gate, target, angle).run()
 
     np.testing.assert_allclose(state, expected, atol=TOLERANCE)

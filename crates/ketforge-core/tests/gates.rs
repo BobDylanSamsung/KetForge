@@ -139,7 +139,7 @@ fn rotation_matches_its_closed_form(
 fn rejected_gate_reports_the_qubit_and_leaves_the_circuit_unchanged() {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
-    let state_before = circuit.statevector();
+    let state_before = circuit.run();
 
     let result = circuit.y(2);
 
@@ -150,7 +150,7 @@ fn rejected_gate_reports_the_qubit_and_leaves_the_circuit_unchanged() {
             n_qubits: 2
         }
     );
-    assert_eq!(circuit.statevector(), state_before);
+    assert_eq!(circuit.run(), state_before);
 }
 
 #[rstest]

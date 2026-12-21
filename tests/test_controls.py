@@ -91,7 +91,7 @@ def test_controlled_wrappers_match_qiskit_for_every_3_qubit_arrangement(
     _apply_ketforge_wrapper(circuit, wrapper, qubits)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 def controlled_gate_cases() -> list[Any]:
@@ -131,7 +131,7 @@ def test_controls_keyword_matches_qiskit_for_every_gate_method(
     reference.append(qiskit_gate, [2, 0])
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 def _bell_circuits() -> tuple[Circuit, Any]:
@@ -179,7 +179,7 @@ def test_custom_circuits_match_qiskit(
     circuit, reference = build()
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize("control", [2, -1])
@@ -216,4 +216,4 @@ def test_controls_none_and_empty_list_match_omitted_controls(
 
     circuit.x(0, controls=controls)
 
-    np.testing.assert_allclose(circuit.statevector(), reference.statevector(), atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), reference.run(), atol=TOLERANCE)

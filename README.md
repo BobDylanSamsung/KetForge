@@ -4,7 +4,7 @@
 
 An educational quantum-circuit state-vector simulator. The simulation core is written in Rust and used through a Python interface. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-The simulator currently supports named single-qubit gates, optional controls, custom 2x2 unitary matrices, controlled gates and SWAP on up to 28 qubits, and returns the final state vector. Sampling and algorithms follow the plan.
+The simulator currently supports named single-qubit gates, optional controls, custom 2x2 unitary matrices, controlled gates and SWAP on up to 28 qubits, and returns the final state as a `StateVector`, with probabilities, optionally starting from a custom initial state. Sampling and algorithms follow the plan.
 
 ## Setup
 
@@ -22,10 +22,19 @@ from ketforge import Circuit
 
 circuit = Circuit(1)
 circuit.h(0)
-circuit.statevector()  # array([0.70710678+0.j, 0.70710678+0.j]), dtype complex128
+circuit.run().amplitudes()  # array([0.70710678+0.j, 0.70710678+0.j]), dtype complex128
 ```
 
-Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method accepts keyword-only `controls` (a sequence of qubit indices; empty or `None` means none), for example `circuit.x(1, controls=[0])`. Controlled wrappers are `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)`. Every gate method returns the circuit, so calls chain: `circuit.h(0).x(1)`. `circuit.statevector()` runs the circuit and returns the final amplitudes as a `complex128` NumPy array.
+Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method accepts keyword-only `controls` (a sequence of qubit indices; empty or `None` means none), for example `circuit.x(1, controls=[0])`. Controlled wrappers are `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)`. Every gate method returns the circuit, so calls chain: `circuit.h(0).x(1)`. `circuit.run()` runs the circuit and returns a `StateVector`; `.amplitudes()` or `np.asarray(...)` gives the `complex128` NumPy array.
+
+`circuit.run(initial_state=None)` returns a `StateVector`. `initial_state` may be a `StateVector` or any array-like of complex amplitudes that is normalised within `1e-8`; it is validated, never rescaled and never modified, and a wrong length, qubit count or norm raises `ValueError`. A `StateVector` offers `n_qubits`, `amplitudes()` and `probabilities()` (NumPy copies), and works directly with NumPy functions such as `np.abs(state)`. You can also build one with `StateVector(amplitudes)` or `StateVector.zero(n_qubits)`.
+
+```python
+state = Circuit(2).h(0).cx(0, 1).run()
+state.probabilities()  # array([0.5, 0. , 0. , 0.5])
+flipped = Circuit(1).x(0).run(initial_state=[0, 1])
+flipped.amplitudes()  # array([1.+0.j, 0.+0.j]): X flips |1> to |0>
+```
 
 Custom single-qubit gates are added with `circuit.add_gate(matrix, target)` (keyword-only `controls` accepted). `matrix` may be any array-like NumPy can convert to `complex128`; it must be 2x2, finite and unitary within `1e-8`. A wrong shape or dimensionality, conversion failure, non-finite entry or non-unitary matrix raises `ValueError` on the call and leaves the circuit unchanged; input is never rescaled. `circuit.swap(target1, target2)` swaps two qubits, built from three CNOT gates.
 
@@ -34,8 +43,8 @@ Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An ou
 ## Call path
 
 1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. Controlled calls build a core `GateOperation` and use `Circuit::add_gate`. `circuit.add_gate(matrix, ...)` copies the array into a 2x2 `Complex64` matrix, validates it through `Gate::new`, builds a `GateOperation` and appends it with `Circuit::add_gate`. `circuit.swap(a, b)` appends three CNOT operations through core `Circuit::swap`. The core validates each call; core errors become `IndexError` (qubit out of range) or `ValueError` (duplicate qubit, non-finite angle or invalid matrix).
-2. `circuit.statevector()` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each `GateOperation` in order.
-3. The bindings move the amplitude buffer into a `complex128` NumPy array and return it.
+2. `circuit.run()` makes one call into the bindings. With the GIL released, the core starts from the zero state and applies each `GateOperation` in order.
+3. The bindings wrap the final core state in a `StateVector`; `amplitudes()` copies it into a `complex128` NumPy array.
 
 ## Checks
 

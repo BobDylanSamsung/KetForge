@@ -138,7 +138,7 @@ fn controlled_wrappers_match_gate_operations(#[case] wrapper: Wrapper) {
     wrapper.apply(&mut actual).unwrap();
     wrapper.apply_expected(&mut expected).unwrap();
 
-    assert_eq!(actual.statevector(), expected.statevector());
+    assert_eq!(actual.run(), expected.run());
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn circuit_add_gate_rejects_a_gate_operation_for_a_larger_circuit_and_leaves_cir
     let operation = GateOperation::controlled(3, Gate::x(), 0, &[2]).unwrap();
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
-    let state_before = circuit.statevector();
+    let state_before = circuit.run();
 
     let error = circuit.add_gate(operation).unwrap_err();
 
@@ -157,19 +157,19 @@ fn circuit_add_gate_rejects_a_gate_operation_for_a_larger_circuit_and_leaves_cir
             n_qubits: 2
         }
     );
-    assert_eq!(circuit.statevector(), state_before);
+    assert_eq!(circuit.run(), state_before);
 }
 
 #[test]
 fn controlled_wrapper_rejects_duplicate_qubits_and_leaves_circuit_unchanged() {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
-    let state_before = circuit.statevector();
+    let state_before = circuit.run();
 
     let error = circuit.cx(0, 0).unwrap_err();
 
     assert_eq!(error, Error::DuplicateQubit { qubit: 0 });
-    assert_eq!(circuit.statevector(), state_before);
+    assert_eq!(circuit.run(), state_before);
 }
 
 #[test]

@@ -2,7 +2,7 @@ use num_complex::Complex64;
 
 use crate::error::Error;
 use crate::gate::Gate;
-use crate::limits::check_qubit_count;
+use crate::limits::{INPUT_TOLERANCE, check_qubit_count};
 
 /// A pure state of `n_qubits` qubits: always exactly 2^n amplitudes.
 #[derive(Debug, Clone, PartialEq)]
@@ -23,11 +23,18 @@ impl StateVector {
         })
     }
 
-    /// Wraps amplitudes whose length must be a power of two of at least 2.
+    /// Wraps finite, normalised amplitudes whose length must be a power of two of at least 2.
     pub fn from_amplitudes(amplitudes: Vec<Complex64>) -> Result<StateVector, Error> {
         let len = amplitudes.len();
         if len < 2 || !len.is_power_of_two() {
             return Err(Error::InvalidStateLength { len });
+        }
+        if amplitudes.iter().any(|x| !x.is_finite()) {
+            return Err(Error::NonFiniteValue);
+        }
+        let norm_sqr: f64 = amplitudes.iter().map(|x| x.norm_sqr()).sum();
+        if (norm_sqr - 1.0).abs() > INPUT_TOLERANCE {
+            return Err(Error::NotNormalised);
         }
         Ok(StateVector {
             n_qubits: len.trailing_zeros() as usize,
@@ -41,6 +48,11 @@ impl StateVector {
 
     pub fn amplitudes(&self) -> &[Complex64] {
         &self.amplitudes
+    }
+
+    /// Returns the Born-rule probability `|a_i|^2` of each basis state.
+    pub fn probabilities(&self) -> Vec<f64> {
+        self.amplitudes.iter().map(|x| x.norm_sqr()).collect()
     }
 
     /// Consumes the state and returns its amplitudes without copying.
