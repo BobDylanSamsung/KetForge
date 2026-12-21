@@ -76,13 +76,13 @@ struct StateVector {
 }
 ```
 
-`StateVector::zero(n)` builds `|0...0>` and `from_amplitudes` accepts any power-of-two length of at least 2 (it does not yet enforce `MAX_QUBITS`, `BL-003`). Application goes through `GateOperation::apply` or `Circuit::statevector`; the crate-private masked kernel updates amplitudes in place, skipping pairs whose control bits are not all 1. Mask 0 is uncontrolled. There is no public `StateVector::apply` (`DEC-005`).
+`StateVector::zero(n)` builds `|0...0>`. `from_amplitudes` accepts any power-of-two length of at least 2 whose entries are finite and whose squared norm is within `1e-8` of 1; it never rescales. It does not enforce `MAX_QUBITS`, because the caller has already allocated the amplitudes (`DEC-008`). `StateVector::probabilities` returns `|a_i|^2` in basis-index order. Application goes through `GateOperation::apply`, `Circuit::run` (from `|0...0>`) or `Circuit::run_on` (in place on a supplied state, which must have the circuit's qubit count); the crate-private masked kernel updates amplitudes in place, skipping pairs whose control bits are not all 1. Mask 0 is uncontrolled. There is no public `StateVector::apply` (`DEC-005`).
 
 ### 4.4 Python boundary
 
 - `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
 - Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations, and `swap` over three CNOTs. Bindings convert qubit arguments and array-like gate matrices and build `GateOperation`s through core constructors; all validation stays in the core.
-- `circuit.statevector()` and, later, `circuit.sample(shots, seed=None)` are methods on `Circuit` (`DEC-006`). There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results.
+- `circuit.statevector()` and, later, `circuit.sample(shots, seed=None)` are methods on `Circuit` (`DEC-006`). There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results. Core execution methods are verbs (`Circuit::run`, `Circuit::run_on`) and the Python methods keep their noun names (`DEC-008`).
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
 - State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
 - Release the GIL during execution.
@@ -101,7 +101,7 @@ struct StateVector {
 - Reject out-of-range target or control qubits and coinciding qubits when a `GateOperation` or circuit call is added. Controls are validated in caller order (range, then duplicate against target and earlier controls) and kept in that order. In Python out-of-range qubits raise `IndexError` and duplicate qubits `ValueError` (`DEC-005`).
 - Reject non-finite values, non-unitary matrices and unnormalised states. **Do not rescale input silently.**
 - Input tolerance is `1e-8`, applied to each element of `U†U − I` and to `|‖ψ‖² − 1|`.
-- The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error. `from_amplitudes` does not yet enforce this limit (`BL-003`).
+- The initial limit is **28 qubits** (a 4 GiB state vector). Check it before allocation and name the limit in the error. `from_amplitudes` does not enforce it, because its input is already allocated; `Circuit::run_on` is bounded by the circuit's validated size (`DEC-008`).
 - Named gates skip the unitarity scan; their matrices are unitary by construction.
 
 ### 4.7 Measurement

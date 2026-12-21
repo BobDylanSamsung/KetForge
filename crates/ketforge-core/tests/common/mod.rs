@@ -51,6 +51,6 @@ pub fn assert_states_close(actual: &[Complex64], expected: &[Complex64]) {
 }
 
 pub fn assert_amplitudes(circuit: &Circuit, expected: &[Complex64]) {
-    let state = circuit.statevector();
+    let state = circuit.run();
     assert_states_close(state.amplitudes(), expected);
 }

@@ -138,9 +138,9 @@ impl Circuit {
     }
 
     /// Runs the circuit on `|0...0>`.
-    pub fn statevector(&self) -> StateVector {
+    pub fn run(&self) -> StateVector {
         let mut state = StateVector::zero(self.n_qubits).expect("qubit count validated in new");
-        self.run(&mut state)
+        self.run_on(&mut state)
             .expect("zero state has the circuit's qubit count");
         state
     }
@@ -148,7 +148,7 @@ impl Circuit {
     /// Runs the circuit on `state` in place, leaving it unchanged on error.
     ///
     /// Returns `StateSizeMismatch` if `state` does not have the circuit's qubit count.
-    pub fn run(&self, state: &mut StateVector) -> Result<(), Error> {
+    pub fn run_on(&self, state: &mut StateVector) -> Result<(), Error> {
         if self.n_qubits != state.n_qubits() {
             return Err(Error::StateSizeMismatch {
                 expected: self.n_qubits,

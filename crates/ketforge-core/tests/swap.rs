@@ -46,10 +46,10 @@ fn swap_rejects_out_of_range_or_duplicate_qubits_and_leaves_circuit_unchanged(
 ) {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
-    let state_before = circuit.statevector();
+    let state_before = circuit.run();
 
     let error = circuit.swap(target1, target2).unwrap_err();
 
     assert_eq!(error, expected);
-    assert_eq!(circuit.statevector(), state_before);
+    assert_eq!(circuit.run(), state_before);
 }

@@ -87,26 +87,26 @@ fn hadamard_on_the_first_out_of_range_qubit_is_rejected() {
 fn rejected_hadamard_leaves_the_circuit_unchanged() {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
-    let state_before = circuit.statevector();
+    let state_before = circuit.run();
 
     let _ = circuit.h(2);
 
-    assert_eq!(circuit.statevector(), state_before);
+    assert_eq!(circuit.run(), state_before);
 }
 
 #[test]
-fn run_applies_gates_to_the_given_state() {
+fn run_on_applies_gates_to_the_given_state() {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.x(1).unwrap();
     let mut state = StateVector::from_amplitudes(basis_state(2, 1)).unwrap();
 
-    circuit.run(&mut state).unwrap();
+    circuit.run_on(&mut state).unwrap();
 
     assert_eq!(state.amplitudes(), basis_state(2, 3).as_slice());
 }
 
 #[test]
-fn run_applies_gates_to_a_superposition_with_complex_amplitudes() {
+fn run_on_applies_gates_to_a_superposition_with_complex_amplitudes() {
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
     let mut state = normalized_state(2);
@@ -118,17 +118,17 @@ fn run_applies_gates_to_a_superposition_with_complex_amplitudes() {
         (a[2] - a[3]) * FRAC_1_SQRT_2,
     ];
 
-    circuit.run(&mut state).unwrap();
+    circuit.run_on(&mut state).unwrap();
 
     assert_states_close(state.amplitudes(), &expected);
 }
 
 #[test]
-fn run_rejects_a_state_with_a_different_qubit_count() {
+fn run_on_rejects_a_state_with_a_different_qubit_count() {
     let circuit = Circuit::new(2).unwrap();
     let mut state = StateVector::from_amplitudes(basis_state(1, 0)).unwrap();
 
-    let result = circuit.run(&mut state);
+    let result = circuit.run_on(&mut state);
 
     assert_eq!(
         result,
