@@ -1,0 +1,58 @@
+# KET-3.0: Visualisation and mathematical explanation
+
+Ticket: `KET-3.0` (local ID). Milestone 3 (Visualisation). Plan steps S1 to S5 are work packages KET-3.1 to KET-3.5.
+
+## Goal
+
+Make circuits, gate maths and state evolution visible from scripts, terminals and notebooks, without a second circuit model or changes to the kernel. Record the design in `ARCHITECTURE.md` and the work packages in `IMPLEMENTATION_PLAN.md`.
+
+## Non-goals
+
+- Dependency-free SVG output, `_repr_svg_` without matplotlib (`BL-007`).
+- A full-system operator built in the core (`BL-008`).
+- Bloch spheres and reduced single-qubit states; they need a partial trace (`BL-009`).
+- Diagram column packing and line wrapping (`BL-010`).
+- Animated or interactive state evolution (`BL-011`).
+- Exact symbolic forms (sympy) or a general visualisation framework.
+
+## Requirements
+
+These requirements belong to the Milestone 3 packages; this package records them.
+
+- R1: Python shall expose `Circuit.n_qubits` and `Circuit.operations`. Each operation is a read-only record with `name` (the Python gate method that recreates it, e.g. `"rx"`, or `"custom"` for a matrix added with `add_gate`), `params`, `target`, `controls` (caller order) and its 2x2 `matrix` (`complex128`).
+- R2: `ketforge.draw(circuit) -> str` shall render a Unicode diagram: qubit 0 on the top wire, one column per operation in execution order, `●` for controls joined to the target, `⊕` for a controlled X, and labels with parameters (`Rx(π/2)`, `U` for custom). SWAP appears as its three CNOTs.
+- R2a: `ketforge.plot.plot_circuit(circuit, ax=None)` shall draw the same diagram as a matplotlib figure from the same layout as R2 (same columns, wire order and labels), so `savefig` produces SVG or PNG.
+- R3: `circuit.run_steps(*, initial_state=None)` shall return a list of k+1 `StateVector`s: the initial state and the state after each of the k operations, computed in one core call. `initial_state` is accepted and validated exactly as in `circuit.run`. If n exceeds `MAX_STEP_QUBITS` (12), it shall raise `ValueError` naming the limit.
+- R4: `ketforge.explain(circuit, *, initial_state=None)` shall give, for each step, the gate matrix; the full-system operator in factored form (qubit n−1 leftmost: `I ⊗ H ⊗ I`; one control, e.g. `cx(0, 1)`: `I ⊗ |0⟩⟨0| + X ⊗ |1⟩⟨1|`; several controls: `I − P + P_G`, where `P` puts `|1⟩⟨1|` on every control); the dense operator when n ≤ `MAX_OPERATOR_QUBITS` (4); and the states before and after in ket notation. The result is readable as plain text (`str`) and as LaTeX (`latex()`, `_repr_latex_`).
+- R5: For every step, the explained operator applied to ψ_k shall equal ψ_{k+1} within `1e-12`.
+- R6: `ketforge.plot.plot_state(state, ax=None)` shall take a `StateVector` (or any array NumPy converts to `complex128`) and draw probabilities as bars, with phase as a cyclic colour and little-endian basis labels.
+- R6a: `ketforge.plot.plot_counts(counts, ax=None)` shall draw the `dict[str, int]` returned by `StateVector.sample` as bars in ascending key order, labelled with the keys unchanged.
+- R6b: matplotlib is the optional extra `ketforge[plot]`; if it is missing, `ketforge.plot` raises `ImportError` naming the extra.
+- R7: Formatting shall show 0, ±1, ±i, ±1/√2 and π-fractions of angles exactly; any other value is rounded to a `decimals` argument.
+
+## Decisions
+
+- D1: Chose a gate that *is* its kind, `Gate(GateKind)` with `GateKind` = `H | X | Y | Z | S | T | Phase(θ) | Rx(θ) | Ry(θ) | Rz(θ) | Custom(UnitaryMatrix<2>)` and the matrix derived by `Gate::matrix()`, over storing a `kind` label beside a stored matrix (two representations every constructor must keep in step), a label on `GateOperation` (can drift from the matrix) and a Python shadow list (breaks `DEC-002`'s single representation). Matching matrices to infer names is ambiguous (`s` against `phase(π/2)`). Gate equality becomes structural: `S != Phase(π/2)` and a custom X matrix `!= X`. Supersedes "matrix only" in `DEC-001` and `Gate` storing `UnitaryMatrix<2>` in `DEC-004`; θ finiteness checks stay in the constructors.
+- D2: Chose to build the full-system operator with `np.kron` in `ketforge.explain` over building it in the core, because the tensor product is what the explanation teaches and it gives an independent check (R5). Presentation maths (`np.kron`, `|a|²`, formatting) is allowed in `explain` and `plot` only, never on the execution path. Moving it to the core is `BL-008`.
+- D3: Chose text and LaTeX strings (no new runtime dependency; notebooks render LaTeX through MathJax) plus optional matplotlib figures over a hand-written SVG generator. `draw.layout(circuit)` computes one layout that both the text and matplotlib renderers read, so SVG and PNG come from `savefig`.
+- D4: Chose plain modules `ketforge/draw.py`, `explain.py` and `plot.py` over a separate package, because `ARCHITECTURE.md` §3 already gives plotting to Python.
+- D5: Chose per-feature size limits: none for diagrams, 12 qubits for step states (enforced in the core, about (k+1) × 64 KiB; checked before the zero state is allocated), 4 qubits for dense operators (a 16x16 matrix is the largest that is readable).
+- D6: Chose per-step states from one core call over building prefix circuits in Python, which is O(k²) and breaks "one call per run".
+- D7: Chose a separate Milestone 3 (Visualisation) ahead of the release milestone, now Milestone 4, over one combined milestone, so feature acceptance and release acceptance stay distinct.
+- D8: Chose `circuit.run_steps()` as a `Circuit` execution method returning `list[StateVector]` over `statevectors()` returning a `(k+1, 2^n)` array, because execution methods are verbs (`DEC-008` D4) and `run` already returns a `StateVector` that owns read-out (`DEC-008` D7), so each step can be read with `probabilities()`, `sample()` or `plot_state` like any final state. Chose `draw`, `explain` and the plots as module functions taking a circuit over `Circuit` methods, because they are Python presentation code and the PyO3 class should not call back into Python.
+- D9: Chose to bring `initial_state` for step states and `plot_counts` into Milestone 3 over keeping them deferred, because Milestone 2 has landed: `run_steps` reuses `run`'s initial-state handling, and `plot_counts` reads the existing `sample` output. Closes the deferred "visualisation for Milestone 2 features" entry, so it gets no `BL` ID.
+
+## Design
+
+**Core (KET-3.1, KET-3.3).** `Gate` wraps a private `GateKind`, so variants cannot be built around the validating constructors. `Gate::matrix() -> UnitaryMatrix<2>` holds one formula per kind (the rotation formulas already in the `rx`/`ry`/`rz` docs); `Custom` returns its stored matrix. The kernel computes the matrix once per operation and is otherwise unchanged. `Gate::kind()`, the `GateOperation` getters (`gate`, `target`, `controls`) and `Circuit::operations() -> &[GateOperation]` are read-only. `Circuit::run_steps()` and `Circuit::run_steps_from(&StateVector)` mirror `run` and `run_on`: both check `MAX_STEP_QUBITS` (in `limits.rs`) before allocating, `run_steps_from` also checks the state size, and both run the `run_on` loop, keeping a clone of the state after each operation.
+
+**Bindings.** The frozen pyclass `Operation` is built from `GateOperation`; `name` is the Python gate method name, or `"custom"`. `run_steps` sits beside `run` and shares its initial-state resolution (`None`, a `StateVector`, or an array validated by `from_amplitudes`) through one helper; it releases the GIL and wraps each core state in a `StateVector`. `Circuit.n_qubits` is a read-only property. Error mapping follows `DEC-002`.
+
+**Python.** `draw.layout` produces columns of wire cells (`control`, `target(label)`, `cross`, `wire`); the text renderer joins them, and `plot.plot_circuit` draws the same cells as patches and lines. `explain` pairs `operations` with `run_steps` and builds the operator as a Kronecker product of `I`, `G`, `|0⟩⟨0|` and `|1⟩⟨1|` factors, ordered from qubit n−1 to qubit 0. `plot` imports matplotlib lazily; `plot_state` and `plot_counts` share the little-endian bar-label convention with `sample` keys.
+
+**Little-endian display.** Qubit 0 is on the top wire, rightmost in kets and count keys, and the rightmost factor in a tensor product.
+
+## Open questions / risks
+
+- Milestones 1 and 2 are merged, so Milestone 3 has no open dependency. Its decisions are recorded as `DEC-010` (`DEC-008` and `DEC-009` belong to KET-2.1 and KET-2.2).
+- The 12- and 4-qubit limits are judgement calls; revisit them with real tutorial use.

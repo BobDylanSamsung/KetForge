@@ -22,7 +22,7 @@ The NumPy Kronecker-product reference is dropped from Milestone 1. Qiskit catche
 
 - Controls (KET-1.2, `BL-001`).
 - Custom matrices from Python (KET-1.3).
-- S-dagger, T-dagger and circuit inversion (Milestone 4).
+- S-dagger, T-dagger and circuit inversion (Milestone 5).
 
 ## Requirements
 

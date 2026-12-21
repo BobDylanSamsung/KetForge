@@ -69,3 +69,15 @@ Closes `BL-001`.
 - D4: Counts are a sparse, ordered `BTreeMap<usize, usize>` keyed by basis index. The bindings format keys as zero-padded binary strings of width `n_qubits`, which puts qubit 0 rightmost, and return a `dict[str, int]` in ascending index order.
 - D5: `shots == 0` is `Error::InvalidShots`. The bindings take `shots` as `isize` and map negatives to 0, so they also raise `ValueError` rather than `OverflowError`.
 - D6: Python `StateVector.sample(shots, *, seed=None)` has a keyword-only `seed`, matching `controls=` and `initial_state=`. Out-of-range seeds raise PyO3's `OverflowError`. This completes the read-out split in `DEC-008` D7: sampling is a method on the state, not on `Circuit`.
+
+## DEC-010: Visualisation and explanation (2026-12-21, KET-3.0)
+
+Milestone 3 adds diagrams, step-by-step explanations and plots without a second circuit model or kernel changes. Details in `.plans/KET-3.0-visualisation-scope/spec.md`.
+
+- D1: A gate *is* its kind: `Gate(GateKind)` with a private field, `GateKind` = `H | X | Y | Z | S | T | Phase(θ) | Rx(θ) | Ry(θ) | Rz(θ) | Custom(UnitaryMatrix<2>)`, and `Gate::matrix()` derived from the kind. Names cannot be recovered from matrices (`s` against `phase(π/2)`), and storing a label beside a matrix keeps two representations in step. Gate equality becomes structural. Supersedes "matrix only" in `DEC-001` and `Gate` storing `UnitaryMatrix<2>` in `DEC-004`; θ finiteness checks stay in the constructors.
+- D2: Presentation maths (`np.kron`, `|a|²`, number formatting) is allowed in `ketforge.explain` and `ketforge.plot`, never on the execution path. The full-system operator is built with `np.kron` because the tensor product is what the explanation teaches, and it checks the simulator independently. A core-built operator is `BL-008`.
+- D3: Output is text and LaTeX strings with no new runtime dependency, plus optional matplotlib figures (`ketforge[plot]`). One layout (`draw.layout`) feeds the text and matplotlib renderers; SVG and PNG come from `savefig`. Dependency-free SVG is `BL-007`.
+- D4: Presentation is plain modules `draw.py`, `explain.py` and `plot.py` in `ketforge`, exposed as functions taking a circuit, not `Circuit` methods, so the PyO3 class never calls back into Python.
+- D5: Per-step states come from one core call, `circuit.run_steps(*, initial_state=None) -> list[StateVector]`, an execution method named as a verb beside `run` (`DEC-008` D4), with read-out on each returned state (`DEC-008` D7). Core `Circuit::run_steps()` and `run_steps_from(&StateVector)` mirror `run` and `run_on`. Limits: 12 qubits for step states (`MAX_STEP_QUBITS`, reusing `Error::TooManyQubits`), 4 qubits for dense operators, none for diagrams.
+- D6: Visualisation is Milestone 3; the first release becomes Milestone 4 and later milestones shift by one.
+- D7: Milestone 2 features are visualised in Milestone 3: `run_steps` and `explain` accept `initial_state`, and `plot.plot_counts` draws `StateVector.sample` output.

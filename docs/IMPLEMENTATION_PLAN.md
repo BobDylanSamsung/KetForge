@@ -20,12 +20,13 @@
 | **0. Vertical slice** | A Python Hadamard circuit runs in Rust and returns a NumPy array | Build tooling, PyO3, amplitude updates |
 | **1. Gates** | Named gates, custom unitaries, controls, Bell/GHZ states | Linear algebra, tensor products, entanglement |
 | **2. States and sampling** | Custom initial states and seeded measurement | Born rule, sampling, floating-point behaviour |
-| **3. First release** | Polished API, examples and documentation | Usable scientific APIs, communication |
-| **4. Algorithms** | Validated introductory algorithms | Interference, oracles, algorithmic reasoning |
-| **5. Performance** | Evidence-based optimisation experiments | Memory locality, profiling, concurrency |
-| **6. Optional finance** | Classical baselines, then small quantum studies | Monte Carlo, pricing, amplitude estimation |
+| **3. Visualisation** | Circuit diagrams, step-by-step maths and state plots | Tensor products, state evolution, explaining results |
+| **4. First release** | Polished API, examples and documentation | Usable scientific APIs, communication |
+| **5. Algorithms** | Validated introductory algorithms | Interference, oracles, algorithmic reasoning |
+| **6. Performance** | Evidence-based optimisation experiments | Memory locality, profiling, concurrency |
+| **7. Optional finance** | Classical baselines, then small quantum studies | Monte Carlo, pricing, amplitude estimation |
 
-Milestones 4–6 are directional. Revisit them based on learning and measured needs.
+Milestones 5–7 are directional. Revisit them based on learning and measured needs.
 
 ## 3. Milestone 0 — Vertical slice
 
@@ -85,15 +86,31 @@ Work packages: KET-2.1 initial states and probabilities, KET-2.2 sampling.
 
 **Acceptance:** a seed reproduces exact counts; distributions pass statistical checks; asymmetric circuits confirm bit order.
 
-## 6. Milestone 3 — First release
+## 6. Milestone 3 — Visualisation
+
+Work packages KET-3.1 to KET-3.5 (`.plans/KET-3.0-visualisation-scope/`). Design in `ARCHITECTURE.md` §4.10 and `DEC-010`.
+
+| Package | Scope | Acceptance |
+|---|---|---|
+| KET-3.1 Introspection | `Gate(GateKind)` with derived matrix; `Circuit.n_qubits` and read-only `Circuit.operations` | Rebuilding a circuit from its operations gives the same state |
+| KET-3.2 Text diagram | `ketforge.draw(circuit)` over a shared `draw.layout` | Diagrams of Bell, crossing controls, parameters and custom gates match exactly |
+| KET-3.3 Explain | `circuit.run_steps(*, initial_state=None)` in the core; `ketforge.explain(circuit)` with matrices, tensor products and kets as text or LaTeX | Each step's operator maps its state to the next within `1e-12` |
+| KET-3.4 Circuit figure | `ketforge.plot.plot_circuit` (optional `ketforge[plot]` extra) | Figure matches the layout; saves as SVG |
+| KET-3.5 State and counts plots | `ketforge.plot.plot_state` and `plot_counts` | Bars are probabilities, colour is phase, labels are little-endian; counts are plotted in key order |
+
+Order: KET-3.1 first; then KET-3.2 before KET-3.4, and KET-3.3 in parallel; KET-3.5 at any point.
+
+**Acceptance:** a Bell circuit can be drawn as text and SVG, explained step by step and plotted from one example script, and the explanation operators agree with the simulator.
+
+## 7. Milestone 4 — First release
 
 - Refine the API, error messages and documentation using real examples.
-- Add representative notebooks and simple plots.
+- Add a tutorial notebook built on Milestone 3 and representative examples.
 - Publish a clear README, architecture explanation and demonstration commands.
 
 **Acceptance:** a new user can install KetForge, run the examples and reproduce the results.
 
-## 7. Milestone 4 — Algorithms
+## 8. Milestone 5 — Algorithms
 
 Progress through Deutsch–Jozsa, QFT, Grover's search and potentially phase estimation. The controls from Milestone 1 cover the gates needed for introductory versions.
 
@@ -101,19 +118,19 @@ Add circuit composition and inversion when an algorithm first needs them, not be
 
 **Acceptance:** several independently validated algorithms, each with a short derivation and runnable demonstration.
 
-## 8. Milestone 5 — Performance
+## 9. Milestone 6 — Performance
 
 Establish repeatable benchmarks and profile real bottlenecks. Investigate memory layout and CPU parallelism when warranted; treat SIMD, GPU and alternative precision as experiments.
 
 **Acceptance:** a documented method, reproducible data and at least one decision justified by evidence.
 
-## 9. Milestone 6 — Optional finance
+## 10. Milestone 7 — Optional finance
 
 Implement classical baselines first: analytical option pricing, Monte Carlo and convergence analysis. Then examine small amplitude-estimation and payoff-encoding problems. Compare error and resource costs without implying a quantum speedup from a classical simulator.
 
 **Acceptance:** a validated comparison with explicit assumptions and limitations.
 
-## 10. Working with Claude Code
+## 11. Working with Claude Code
 
 **Before coding**, agree on the concept, the smallest change required, the main alternatives, and the tests.
 
@@ -123,7 +140,7 @@ Implement classical baselines first: analytical option pricing, Monte Carlo and 
 
 > Read `ARCHITECTURE.md` and `IMPLEMENTATION_PLAN.md`. Work only on work package 0.1. Propose the minimal repository structure, tooling and verification commands. Explain the trade-offs and wait for approval before implementing. Do not build future milestone features.
 
-## 11. Tracking
+## 12. Tracking
 
 Use commits and tests as the record of progress. For each non-obvious decision or lesson, add a dated entry to `docs/DECISIONS.md`: what was decided and why. Add deferred work to `docs/BACKLOG.md` with a trigger.
 

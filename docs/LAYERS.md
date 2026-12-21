@@ -53,7 +53,8 @@ Everything runs in one process. The layers are code boundaries, not services. De
 **Owns:**
 - The public API, re-exported from `ketforge._ketforge` in `__init__.py`.
 - Type stubs: `_ketforge.pyi` describes the compiled module for mypy, and `py.typed` marks the package as typed.
-- Later: analysis helpers, plotting and algorithm examples built on the simulator.
+- Presentation (Milestone 3, `ARCHITECTURE.md` §4.10): `draw` (text circuit diagrams), `explain` (gate matrices, tensor-product operators and kets as text or LaTeX) and `plot` (matplotlib circuit figures, state plots and count plots, optional `ketforge[plot]` extra). These may do presentation maths such as `np.kron` and `|a|²`, but never apply gates to states.
+- Later: analysis helpers and algorithm examples built on the simulator.
 
 **Does not own:** gate execution or sampling. Python never loops over amplitudes or gates; it makes one call per run.
 

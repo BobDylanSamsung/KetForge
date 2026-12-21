@@ -13,11 +13,13 @@ It is designed for project-based learning and a public engineering portfolio, no
 
 ```mermaid
 flowchart TB
-    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit with gates and run, StateVector with probabilities and sample]
+    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit with gates, operations, run and run_steps, StateVector with probabilities and sample]
+    V[Python presentation: draw, explain, plot] --> B
     B --> S[Rust core crate: Gate, StateVector, run, sample]
     S --> B
-    B --> O[NumPy arrays, dicts, Python exceptions]
+    B --> O[NumPy arrays, dicts, operation records, Python exceptions]
     O --> U
+    O --> V
     T[Analytical, NumPy Kronecker and Qiskit tests] -. validate .-> B
     R[Rust unit tests] -. validate .-> S
 ```
@@ -30,7 +32,7 @@ Python and Rust execute **in the same process**. These are code boundaries, not 
 |---|---|---|
 | Rust core crate | Gates, circuit validation, state vectors, gate application, probabilities, sampling | Python, PyO3 or NumPy types |
 | PyO3 crate | The Python-facing `Circuit`, type conversion, array exchange, mapping errors to exceptions | Numerical algorithms |
-| Python code | Experiments, analysis, plotting, algorithm examples | Gate execution or sampling |
+| Python code | Experiments, analysis, algorithm examples; circuit diagrams, mathematical explanations and plots (§4.10) | Gate execution or sampling |
 | Validation suite | Analytical assertions, NumPy reference calculation, Qiskit comparisons | Production behaviour |
 
 The core is a separate crate with no PyO3 dependency, so the compiler enforces the boundary and the core can be tested with plain `cargo test`.
@@ -53,15 +55,19 @@ The core is a separate crate with no PyO3 dependency, so the compiler enforces t
 
 ### 4.3 Internal operation
 
-A `Gate` is a single-qubit 2x2 matrix and knows nothing about where it acts. Its matrix is a validated `UnitaryMatrix<const N: usize>`, a newtype around `[[Complex64; N]; N]` that can only be built through its finiteness-and-unitarity constructor or a crate-private unchecked path:
+A `Gate` is a single-qubit gate and knows nothing about where it acts. It *is* its kind; the 2x2 matrix is derived from the kind, so identity and numbers cannot disagree (`DEC-010`):
 
 ```rust
-struct Gate {
-    matrix: UnitaryMatrix<2>,
+pub struct Gate(GateKind); // private field: built only through validating constructors
+
+pub enum GateKind {
+    H, X, Y, Z, S, T,
+    Phase(f64), Rx(f64), Ry(f64), Rz(f64),
+    Custom(UnitaryMatrix<2>),
 }
 ```
 
-`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction, and custom matrices from Python enter through `Gate::new`. Placement and controls live in a public `GateOperation`: it holds a `Gate`, a target and zero or more controls, validates them against a qubit count, and applies its control mask through a crate-private masked kernel on `StateVector`. `Circuit` stores a list of `GateOperation`s; the ten core gate methods keep target-only signatures and build operations internally, while `Circuit::add_gate(GateOperation)` validates and records a caller-built operation. `Circuit` never computes masks or branches on controls. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations.
+`Gate::matrix()` computes the matrix from the kind; only `Custom` stores one. `UnitaryMatrix<const N: usize>` is a newtype around `[[Complex64; N]; N]` that can only be built through its finiteness-and-unitarity constructor or a crate-private unchecked path. `Gate::new` accepts the 2x2 array, validates it and returns a `Custom` gate; custom matrices from Python enter this way. Parameterised constructors check that θ is finite. `Gate::kind()` exposes the kind read-only. The kernel reads the matrix once per operation and never inspects the kind. Placement and controls live in a public `GateOperation`: it holds a `Gate`, a target and zero or more controls, validates them against a qubit count, and applies its control mask through a crate-private masked kernel on `StateVector`. `Circuit` stores a list of `GateOperation`s; the ten core gate methods keep target-only signatures and build operations internally, while `Circuit::add_gate(GateOperation)` validates and records a caller-built operation. `Circuit` never computes masks or branches on controls. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations.
 
 Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP is composed from three CNOTs (`Circuit::swap`).
 
@@ -127,15 +133,30 @@ Use one monorepo:
 ```text
 crates/ketforge-core/   simulation core
 crates/ketforge-py/     PyO3 bindings
-python/ketforge/        Python package
+python/ketforge/        Python package; draw.py, explain.py, plot.py for presentation
 tests/                  Python, reference and end-to-end tests
 examples/
 docs/
 ```
 
+### 4.10 Visualisation and explanation
+
+Visualisation makes the existing simulation visible; it adds no second circuit model and does not touch the kernel (`DEC-010`).
+
+- **Read-only introspection.** The core exposes `Circuit::operations()`, getters on `GateOperation`, and `Gate::kind()` (§4.3). Python sees `Circuit.n_qubits` and `Circuit.operations`, a list of frozen `Operation` records (`name`, `params`, `target`, `controls`, `matrix`). `name` is the Python gate method that recreates the operation, or `"custom"`.
+- **Step states come from the core.** `circuit.run_steps(*, initial_state=None)` is an execution method like `run` (`DEC-008` D4). It returns a `list[StateVector]` of the initial state and the state after each operation, in one call, so each step supports the same read-out as a final state (`DEC-008` D7). It is limited to 12 qubits (`MAX_STEP_QUBITS`), checked before allocation.
+- **Presentation lives in plain Python modules.** They are functions taking a circuit (`ketforge.draw(circuit)`, `ketforge.explain(circuit)`), not `Circuit` methods, so the compiled class stays free of presentation code. `draw` renders a Unicode diagram from a single layout (`draw.layout`). `explain` pairs operations with step states and shows gate matrices, full-system operators and kets as text or LaTeX. `plot` draws the same layout, state probabilities and sample counts with matplotlib.
+- **Presentation maths is allowed, execution is not.** `explain` builds the full-system operator with `np.kron` because the tensor product is what it teaches, and tests check that the operator maps each step state to the next. `plot` computes `|a|²`. Neither module applies gates to states; execution stays in the core. A core-built operator is deferred (`BL-008`).
+- **Dependencies.** Text and LaTeX output need nothing beyond NumPy; notebooks render LaTeX through MathJax. matplotlib is the optional extra `ketforge[plot]`, imported lazily, and its `savefig` provides SVG and PNG.
+- **Limits.** Diagrams have no qubit limit; dense operators are shown only for up to 4 qubits (`MAX_OPERATOR_QUBITS`). The factored form is shown at any size.
+- **Display order.** Qubit 0 is the top wire of a diagram, the rightmost character of a ket and the rightmost factor of a tensor product: `I ⊗ H` acts on qubit 0 of two.
+- **Number formatting.** 0, ±1, ±i, ±1/√2 and π-fractions of angles are shown exactly; other values are rounded. There is no symbolic engine.
+
 ## 5. Data flow
 
 **State vector:** Python builds a `Circuit` → `circuit.run()` makes one call into Rust → the core applies each gate to the zero state, or to a validated `initial_state` → a `StateVector` is returned, and `amplitudes()` or `probabilities()` copies the result into a NumPy array.
+
+**Step states:** Python calls `circuit.run_steps()` → the core applies each gate to the zero state, or to a validated `initial_state`, and keeps a copy of the state after it → a list of `StateVector`s is returned for `explain` and `plot`.
 
 **Sampling:** Python calls `circuit.run()` once → it calls `state.sample(shots, seed=seed)` on the returned `StateVector` → the bindings build a seeded RNG → the core samples the final probabilities → a dictionary of counts is returned.
 
@@ -160,5 +181,6 @@ These are **not** commitments:
 - Persistent sessions or remote execution.
 - Zero-copy input arrays.
 - Any financial modelling component.
+- Dependency-free SVG circuit output (`BL-007`) and a core-built full-system operator (`BL-008`).
 
 Make these decisions when a use case arises, and record the rationale.
