@@ -8,6 +8,7 @@ Educational quantum-circuit state-vector simulator: a Rust core used through a P
 - Design before code: agree the concept, the smallest change, alternatives and tests first.
 - After planning, write the tests for each step and get them agreed before implementing; tests are the first phase of completing a step, not a separate step in the plan.
 - Treat agreed decisions as defaults to test, not reasons to defend them. Before writing or keeping any code, ask "is this the best way?" If something fails the sniff test (awkward call sites, forced imports, odd naming, inconsistent API), raise it with a concrete alternative instead of replying that it was already decided. Do not change the agreed architecture silently; record non-obvious decisions and changes in `docs/DECISIONS.md`.
+- Prefer `match` statements over multi-branch `if`/`elif`/`else` dispatch chains; keep simple binary `if`/`else`.
 
 ## Where things go
 

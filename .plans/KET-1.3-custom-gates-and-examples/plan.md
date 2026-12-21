@@ -59,16 +59,16 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Gotchas:** `swap` composes existing `cx`; first `cx` failure leaves circuit unchanged; no new gate kernel. Binding uses existing `target_index`.
   - **Done when:** `just check` passes.
 
-- [ ] S5: Randomised Qiskit comparison suite. Satisfies R3.
-  - **Status:** not started.
+- [x] S5: Randomised Qiskit comparison suite. Satisfies R3.
+  - **Status:** done; 12 cases match Qiskit; `unitary_2x2` helper shared via `tests/common.py`; wrapper category removed, controlled gates generated through `controls=`.
   - **Files:**
     - `tests/test_random_circuits.py` (new): generator, builders, parameterised test.
   - **Design:**
     - 12 parameter cases: `(n_qubits, seed)` for `n_qubits` in `1..4`, three fixed seeds per n (e.g. `10 * n + i` for `i` in `0..2`), readable pytest IDs.
-    - Each circuit has five operations chosen with `random.Random(seed)`, guaranteeing at least one fixed named gate, one parametrised gate, one custom matrix gate; for `n_qubits > 1`, at least one controlled gate and optionally one wrapper when it fits. Shuffle order with same RNG.
+    - Each circuit has five operations chosen with `random.Random(seed)`, guaranteeing at least one fixed named gate, one parametrised gate, one custom matrix gate; for `n_qubits > 1`, two controlled gates (random family, through `controls=`). Shuffle order with same RNG.
     - Controls chosen from other qubits, one or two, distinct; for `n=1` none. Targets and controls valid.
     - Custom matrix: deterministic SU(2) from three random angles, e.g. `[[cos(theta/2), -exp(i*lambda)*sin(theta/2)], [exp(i*phi)*sin(theta/2), exp(i*(phi+lambda))*cos(theta/2)]]`; pass same `np.complex128` matrix to KetForge `add_gate` and Qiskit `UnitaryGate`.
-    - Qiskit mapping: fixed/parametrised gates via library objects and `.control(k, annotated=False)` when controlled; custom via `UnitaryGate`; wrappers via `cx`, `cz`, `cp`, `ccx`; qargs `[...controls, target]`.
+    - Qiskit mapping: fixed/parametrised gates via library objects and `.control(k, annotated=False)` when controlled; custom via `UnitaryGate`; qargs `[...controls, target]`.
     - Compare `circuit.statevector()` to `Statevector(reference).data` with `np.testing.assert_allclose(..., atol=1e-12)`.
   - **Gotchas:** same RNG draws for both libraries or construct once as `(name, args, matrix)` specs before building circuits; avoid Qiskit deprecation warnings with `annotated=False`; no global phase adjustment; keep test runtime low.
   - **Done when:** `just check` passes and random suite covers all four qubit counts.

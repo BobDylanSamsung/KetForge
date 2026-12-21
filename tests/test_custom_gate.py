@@ -8,23 +8,10 @@ from qiskit.circuit.library import UnitaryGate  # type: ignore[import-untyped]
 from qiskit.quantum_info import Statevector  # type: ignore[import-untyped]
 
 from ketforge import Circuit
-from tests.common import TOLERANCE
+from tests.common import TOLERANCE, unitary_2x2
 
-
-def _su2(theta: float, phi: float, lam: float) -> npt.NDArray[np.complex128]:
-    cos = np.cos(theta / 2)
-    sin = np.sin(theta / 2)
-    return np.array(
-        [
-            [cos, -np.exp(1j * lam) * sin],
-            [np.exp(1j * phi) * sin, np.exp(1j * (phi + lam)) * cos],
-        ],
-        dtype=np.complex128,
-    )
-
-
-REAL_ROTATION = _su2(0.8, 0.0, 0.0)
-COMPLEX_ASYMMETRIC = _su2(0.6, 0.5, 1.1)
+REAL_ROTATION = unitary_2x2(0.8, 0.0, 0.0)
+COMPLEX_ASYMMETRIC = unitary_2x2(0.6, 0.5, 1.1)
 IDENTITY = np.eye(2, dtype=np.complex128)
 
 

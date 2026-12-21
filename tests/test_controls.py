@@ -26,25 +26,31 @@ GATE_ANGLE = 0.7
 
 
 def _apply_ketforge_wrapper(circuit: Circuit, wrapper: str, qubits: tuple[int, ...]) -> None:
-    if wrapper == "cx":
-        circuit.cx(qubits[0], qubits[1])
-    elif wrapper == "cz":
-        circuit.cz(qubits[0], qubits[1])
-    elif wrapper == "cp":
-        circuit.cp(qubits[0], qubits[1], GATE_ANGLE)
-    else:
-        circuit.ccx(qubits[0], qubits[1], qubits[2])
+    match wrapper:
+        case "cx":
+            circuit.cx(qubits[0], qubits[1])
+        case "cz":
+            circuit.cz(qubits[0], qubits[1])
+        case "cp":
+            circuit.cp(qubits[0], qubits[1], GATE_ANGLE)
+        case "ccx":
+            circuit.ccx(qubits[0], qubits[1], qubits[2])
+        case _:
+            raise AssertionError(f"unknown wrapper: {wrapper}")
 
 
 def _apply_qiskit_wrapper(reference: Any, wrapper: str, qubits: tuple[int, ...]) -> None:
-    if wrapper == "cx":
-        reference.cx(qubits[0], qubits[1])
-    elif wrapper == "cz":
-        reference.cz(qubits[0], qubits[1])
-    elif wrapper == "cp":
-        reference.cp(GATE_ANGLE, qubits[0], qubits[1])
-    else:
-        reference.ccx(qubits[0], qubits[1], qubits[2])
+    match wrapper:
+        case "cx":
+            reference.cx(qubits[0], qubits[1])
+        case "cz":
+            reference.cz(qubits[0], qubits[1])
+        case "cp":
+            reference.cp(GATE_ANGLE, qubits[0], qubits[1])
+        case "ccx":
+            reference.ccx(qubits[0], qubits[1], qubits[2])
+        case _:
+            raise AssertionError(f"unknown wrapper: {wrapper}")
 
 
 def controlled_wrapper_cases() -> list[Any]:
