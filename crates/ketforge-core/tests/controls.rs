@@ -122,7 +122,7 @@ impl Wrapper {
             Wrapper::Ccx => (Gate::x(), vec![1, 2]),
         };
         let operation = GateOperation::controlled(3, gate, 0, &controls).unwrap();
-        circuit.apply(operation)
+        circuit.add_gate(operation)
     }
 }
 
@@ -142,13 +142,13 @@ fn controlled_wrappers_match_gate_operations(#[case] wrapper: Wrapper) {
 }
 
 #[test]
-fn circuit_apply_rejects_a_gate_operation_for_a_larger_circuit_and_leaves_circuit_unchanged() {
+fn circuit_add_gate_rejects_a_gate_operation_for_a_larger_circuit_and_leaves_circuit_unchanged() {
     let operation = GateOperation::controlled(3, Gate::x(), 0, &[2]).unwrap();
     let mut circuit = Circuit::new(2).unwrap();
     circuit.h(0).unwrap();
     let state_before = circuit.statevector();
 
-    let error = circuit.apply(operation).unwrap_err();
+    let error = circuit.add_gate(operation).unwrap_err();
 
     assert_eq!(
         error,

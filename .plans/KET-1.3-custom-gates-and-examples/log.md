@@ -4,3 +4,4 @@
 
 - S0 (agreed during S1 review, committed before S1): `statevector` became a `Circuit` method (`circuit.statevector()`), removing the module-level function; recorded as `DEC-006`. Updated bindings, stub, `__init__`, example, tests, README, `ARCHITECTURE.md`, `LAYERS.md` and `IMPLEMENTATION_PLAN.md`. Package outcomes decision renumbered from `DEC-006` to `DEC-007`.
 - S1 tests now import shared `TOLERANCE` from `tests/common.py`; each test owns its gate angles. S1 changes stashed before committing S0.
+- S2: enabled pyo3's `num-complex` feature in `ketforge-py` because `PyArrayLike2<Complex64, AllowTypeChange>` requires `Complex64: FromPyObject` through `Vec<T>: FromPyObject`; `Cargo.lock` gains `num-complex` under pyo3.

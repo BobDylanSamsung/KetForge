@@ -7,8 +7,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Files:** `crates/ketforge-py/src/lib.rs` moves `statevector` into the `circuit_methods!` `#[pymethods]` block; `python/ketforge/_ketforge.pyi`, `__init__.py`, examples, tests, README, `ARCHITECTURE.md`, `LAYERS.md`, `IMPLEMENTATION_PLAN.md` and `DECISIONS.md` updated.
   - **Tests:** existing 126 Python cases pass with `circuit.statevector()`; `examples/hadamard.py` runs.
 
-- [ ] S1 (RED, Python): Tests plus stubs for `Circuit.add_gate` and `_ketforge.pyi`. Satisfies R1, R5.
-  - **Status:** stashed in git (`KET-1.3 S1: add_gate RED tests and stub`); awaiting review after S0 commit.
+- [x] S1 (RED, Python): Tests plus stubs for `Circuit.add_gate` and `_ketforge.pyi`. Satisfies R1, R5.
+  - **Status:** done; committed as `ket-1.3 test(python): add failing tests and stub for add_gate`.
   - **Files:**
     - `crates/ketforge-py/src/lib.rs`: add `add_gate` pymethod stub inside the existing `circuit_methods!` `#[pymethods]` block, signature `#[pyo3(signature = (matrix, target, *, controls = None))]`, accepting `matrix: &Bound<'py, PyAny>`, `target: isize`, `controls: Option<Vec<isize>>`, returning `PyResult<PyRefMut<'py, Self>>`; body `todo!()` after touching arguments.
     - `python/ketforge/_ketforge.pyi`: import `ArrayLike` via `numpy.typing`; add `def add_gate(self, matrix: npt.ArrayLike, target: int, *, controls: Sequence[int] | None = None) -> Circuit: ...`.
@@ -23,8 +23,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Gotchas:** stub accepts arbitrary `PyAny` so tests compile; existing tests must remain green. `PyArrayLike2` is only added in S2. Test matrices must be exactly unitary; check tolerance `1e-8`.
   - **Done when:** tests are reviewed, `just python` builds with new tests failing, ruff and mypy clean.
 
-- [ ] S2 (GREEN, Python + core rename): Rename core `Circuit::apply` to `add_gate`, implement `add_gate` binding and array extraction. Satisfies R1, R5.
-  - **Status:** not started.
+- [x] S2 (GREEN, Python + core rename): Rename core `Circuit::apply` to `add_gate`, implement `add_gate` binding and array extraction. Satisfies R1, R5.
+  - **Status:** done; `just check` passes (151 pytest cases); pyo3 `num-complex` feature enabled in `ketforge-py` for `PyArrayLike2<Complex64>` extraction.
   - **Files:**
     - `crates/ketforge-core/src/circuit.rs`: rename `pub fn apply(&mut self, operation: GateOperation)` to `pub fn add_gate`; update all internal calls. Update doc comment to add an operation for later execution.
     - `crates/ketforge-core/tests/controls.rs`: update `circuit.apply(` to `circuit.add_gate(`; rename `circuit_apply_rejects...` to `circuit_add_gate_rejects...` where present.
