@@ -40,7 +40,7 @@ def test_add_gate_matches_qiskit(
         reference.append(UnitaryGate(matrix).control(1, annotated=False), [control, target])
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize(
@@ -53,11 +53,11 @@ def test_add_gate_matches_qiskit(
 )
 def test_add_gate_accepts_array_like_and_casts_to_complex128(matrix: npt.ArrayLike) -> None:
     circuit = Circuit(1)
-    expected = Circuit(1).x(0).statevector()
+    expected = Circuit(1).x(0).run()
 
     circuit.add_gate(matrix, 0)
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize(
@@ -73,12 +73,12 @@ def test_add_gate_accepts_array_like_and_casts_to_complex128(matrix: npt.ArrayLi
 def test_add_gate_rejects_bad_shape_or_conversion(matrix: Any) -> None:
     circuit = Circuit(1)
     circuit.h(0)
-    before = circuit.statevector()
+    before = circuit.run()
 
     with pytest.raises(ValueError, match="2x2"):
         circuit.add_gate(matrix, 0)
 
-    np.testing.assert_allclose(circuit.statevector(), before, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), before, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize(
@@ -91,12 +91,12 @@ def test_add_gate_rejects_bad_shape_or_conversion(matrix: Any) -> None:
 def test_add_gate_rejects_non_finite_or_non_unitary_matrix(matrix: Any, message: str) -> None:
     circuit = Circuit(1)
     circuit.h(0)
-    before = circuit.statevector()
+    before = circuit.run()
 
     with pytest.raises(ValueError, match=message):
         circuit.add_gate(matrix, 0)
 
-    np.testing.assert_allclose(circuit.statevector(), before, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), before, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize(
@@ -118,12 +118,12 @@ def test_add_gate_validates_target_and_controls(
 ) -> None:
     circuit = Circuit(2)
     circuit.h(0)
-    before = circuit.statevector()
+    before = circuit.run()
 
     with pytest.raises(error, match=message):
         circuit.add_gate(IDENTITY, target, controls=controls)
 
-    np.testing.assert_allclose(circuit.statevector(), before, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), before, atol=TOLERANCE)
 
 
 def test_add_gate_returns_same_circuit_for_chaining() -> None:

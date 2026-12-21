@@ -1,18 +1,16 @@
 """Bell state from a Hadamard and a CNOT."""
 
-import numpy as np
-
-from ketforge import Circuit
+from ketforge import Circuit, StateVector
 
 
-def show(state: np.ndarray, n_qubits: int) -> None:
-    for index, amplitude in enumerate(state):
+def show(state: StateVector) -> None:
+    for index, amplitude in enumerate(state.amplitudes()):
         if abs(amplitude) > 1e-12:
-            print(f"  |{index:0{n_qubits}b}>  {amplitude.real:+.4f}")
+            print(f"  |{index:0{state.n_qubits}b}>  {amplitude.real:+.4f}")
 
 
 circuit = Circuit(2)
 circuit.h(0)
 circuit.cx(0, 1)
 print("Bell state (qubit 0 is the rightmost bit):")
-show(circuit.statevector(), 2)
+show(circuit.run())

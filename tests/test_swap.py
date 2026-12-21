@@ -20,7 +20,7 @@ def test_swap_matches_qiskit_for_every_pair_of_three_qubits(target1: int, target
     reference.swap(target1, target2)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize(

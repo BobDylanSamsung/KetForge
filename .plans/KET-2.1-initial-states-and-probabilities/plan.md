@@ -50,7 +50,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 - [x] S6 (GREEN, Python): Implement `Circuit.run`. Satisfies R4.
   - **Done when:** `tests/test_run.py` passes and `just check` passes.
 
-- [ ] S7 (Python, migration): Remove `Circuit.statevector()` and change every call site to pass `circuit.run()` straight to NumPy (`np.testing.assert_allclose(circuit.run(), expected)`) or `np.asarray(circuit.run())` in `tests/`, `examples/`, README, `_ketforge.pyi` and the bindings. Satisfies R4.
+- [x] S7 (Python, migration): Remove `Circuit.statevector()` and change every call site to pass `circuit.run()` straight to NumPy (`np.testing.assert_allclose(circuit.run(), expected)`) or `np.asarray(circuit.run())` in `tests/`, `examples/`, README, `_ketforge.pyi` and the bindings. Satisfies R4.
   - **Done when:** `grep -rn "\.statevector(" tests examples README.md python crates` returns nothing and `just check` passes.
 
 - [ ] S8 (docs): Satisfies R5.

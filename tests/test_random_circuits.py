@@ -165,4 +165,4 @@ def test_random_circuit_matches_qiskit(n_qubits: int, seed: int) -> None:
         _apply_qiskit(reference, operation)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)

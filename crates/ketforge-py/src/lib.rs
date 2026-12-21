@@ -278,12 +278,6 @@ macro_rules! circuit_methods {
                 };
                 Ok(StateVector { inner })
             }
-
-            fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
-                let inner = &self.inner;
-                let amplitudes = py.detach(|| inner.run().into_amplitudes());
-                PyArray1::from_vec(py, amplitudes)
-            }
         }
     };
 }
