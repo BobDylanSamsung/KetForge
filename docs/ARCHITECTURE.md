@@ -13,8 +13,8 @@ It is designed for project-based learning and a public engineering portfolio, no
 
 ```mermaid
 flowchart TB
-    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit with gates, statevector, sample]
-    B --> S[Rust core crate: Gate, StateVector, apply, sample]
+    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit with gates and run, StateVector with probabilities and sample]
+    B --> S[Rust core crate: Gate, StateVector, run, sample]
     S --> B
     B --> O[NumPy arrays, dicts, Python exceptions]
     O --> U
@@ -82,9 +82,10 @@ struct StateVector {
 
 - `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
 - Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations, and `swap` over three CNOTs. Bindings convert qubit arguments and array-like gate matrices and build `GateOperation`s through core constructors; all validation stays in the core.
-- `circuit.statevector()` and, later, `circuit.sample(shots, seed=None)` are methods on `Circuit` (`DEC-006`). There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results. Core execution methods are verbs (`Circuit::run`, `Circuit::run_on`) and the Python methods keep their noun names (`DEC-008`).
+- `circuit.run(*, initial_state=None)` is the one execution method on `Circuit` and returns a `StateVector` (`DEC-006`, `DEC-008`). `initial_state` is a `StateVector` or any array-like of complex amplitudes and is never modified. There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results.
+- `ketforge.StateVector` is an immutable PyO3 wrapper over the core type. `StateVector(amplitudes)` and `StateVector.zero(n)` build one, `n_qubits` is a property, and `amplitudes()` and `probabilities()` return NumPy copies. It implements `__array__`, so NumPy functions accept it directly, plus `__len__` and a truncated `__repr__`. Read-outs, including `sample` in KET-2.2, are methods on the state, so one run feeds many read-outs.
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
-- State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
+- `run` returns a `StateVector`, its read-outs return NumPy arrays, counts are a plain `dict[str, int]`, and errors are Python exceptions.
 - Release the GIL during execution.
 
 **Why not Protobuf?** It was considered and rejected. Both languages ship together in one process, so a wire format and schema evolution add code generation and conversion without a matching benefit. If circuit interchange becomes necessary, evaluate OpenQASM first.
@@ -93,7 +94,7 @@ struct StateVector {
 
 - Provide standard named gates as methods, such as `circuit.h(0)`.
 - Support arbitrary single-qubit 2×2 unitary matrices through `circuit.add_gate(matrix, target, *, controls=None)`. Accept any array-like NumPy can convert to `complex128`, validate through `Gate::new`, and never rescale input.
-- Default to the initial state `|0…0⟩`; optionally accept a normalised state vector of length `2^n`.
+- Default to the initial state `|0…0⟩`; optionally accept a normalised state vector of length `2^n` through `circuit.run(initial_state=...)`.
 
 ### 4.6 Validation
 
@@ -133,9 +134,9 @@ docs/
 
 ## 5. Data flow
 
-**State vector:** Python builds a `Circuit` → `circuit.statevector()` makes one call into Rust → the core applies each gate → a `complex128` array is returned.
+**State vector:** Python builds a `Circuit` → `circuit.run()` makes one call into Rust → the core applies each gate to the zero state, or to a validated `initial_state` → a `StateVector` is returned, and `amplitudes()` or `probabilities()` copies the result into a NumPy array.
 
-**Sampling:** Python calls `circuit.sample(shots, seed=None)` → the core runs the circuit once → it samples the final probabilities → a dictionary of counts is returned.
+**Sampling:** Python calls `circuit.run()` once → it calls `state.sample(shots, seed=None)` on the returned `StateVector` → the core samples the final probabilities → a dictionary of counts is returned.
 
 ## 6. Invariants
 

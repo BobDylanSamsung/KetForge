@@ -53,6 +53,6 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 - [x] S7 (Python, migration): Remove `Circuit.statevector()` and change every call site to pass `circuit.run()` straight to NumPy (`np.testing.assert_allclose(circuit.run(), expected)`) or `np.asarray(circuit.run())` in `tests/`, `examples/`, README, `_ketforge.pyi` and the bindings. Satisfies R4.
   - **Done when:** `grep -rn "\.statevector(" tests examples README.md python crates` returns nothing and `just check` passes.
 
-- [ ] S8 (docs): Satisfies R5.
+- [x] S8 (docs): Satisfies R5.
   - README (API and example), `ARCHITECTURE.md` §4.3/4.4/4.6 and the sampling flow (`StateVector.sample`), `LAYERS.md`, `IMPLEMENTATION_PLAN.md` §5, `DECISIONS.md` `DEC-008` (add the Python decisions D7 to D10, superseding the method list in `DEC-006`).
   - **Done when:** `just check` passes and `grep -rn "sample(circuit\|circuit.sample" docs README.md` returns nothing.

@@ -34,8 +34,8 @@ from ketforge import Circuit
 
 circuit = Circuit(1)
 circuit.h(0)
-state = circuit.statevector()
-# Approximately [1/sqrt(2), 1/sqrt(2)], dtype complex128
+state = circuit.run()
+# A StateVector; np.asarray(state) is approximately [1/sqrt(2), 1/sqrt(2)], dtype complex128
 ```
 
 ### 0.1 Repository and tooling
@@ -56,7 +56,7 @@ state = circuit.statevector()
 
 ### 0.3 Python path and correctness
 
-- Expose `Circuit` with `h` and `statevector()` methods.
+- Expose `Circuit` with `h` and an execution method (`statevector()` here, renamed `run()` in KET-2.1, `DEC-008`).
 - Raise a clear exception immediately for an invalid qubit.
 - Check values, dtype, shape and norm analytically and against Qiskit, including an asymmetric multi-qubit case that would reveal an indexing error.
 
@@ -76,10 +76,12 @@ Work packages: KET-1.1 named gates, KET-1.2 controls, KET-1.3 custom unitaries a
 
 ## 5. Milestone 2 — States and sampling
 
-- Optional initial states with length, finiteness and norm checks.
-- Final-state probabilities.
-- `sample(circuit, shots, seed=None)` with ChaCha-based sampling.
-- Count keys with qubit 0 rightmost.
+Work packages: KET-2.1 initial states and probabilities, KET-2.2 sampling.
+
+- Optional initial states with length, finiteness and norm checks, through `circuit.run(initial_state=...)` (KET-2.1).
+- A Python `StateVector` returned by `circuit.run()`, with `amplitudes()`, `probabilities()` and NumPy conversion (KET-2.1).
+- `StateVector.sample(shots, seed=None)` with ChaCha-based sampling (KET-2.2).
+- Count keys with qubit 0 rightmost (KET-2.2).
 
 **Acceptance:** a seed reproduces exact counts; distributions pass statistical checks; asymmetric circuits confirm bit order.
 

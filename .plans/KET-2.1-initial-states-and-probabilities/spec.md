@@ -18,7 +18,8 @@ Run a circuit from any validated, normalised initial state, and read the final s
 - Sampling (KET-2.2).
 - Zero-copy input arrays (`ARCHITECTURE.md` §7).
 - Rescaling input.
-- A `StateVector.sample` method (KET-2.2), equality and pickling on `StateVector`.
+- A `StateVector.sample` method (KET-2.2).
+- Equality, hashing and pickling on `StateVector` (`BL-006`).
 
 ## Requirements
 
