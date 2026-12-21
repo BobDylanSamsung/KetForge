@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, controlled wrappers `cx`, `cz`, `cp`, `ccx` and `statevector`; sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, controlled wrappers `cx`, `cz`, `cp`, `ccx` and `circuit.statevector()`; sampling is not yet implemented.
 
 ## Overview
 
@@ -56,7 +56,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 
 **Does not own:** gate execution or sampling. Python never loops over amplitudes or gates; it makes one call per run.
 
-**Maintenance rule:** when a function is added to or changed in `ketforge-py`, update `_ketforge.pyi` by hand. mypy cannot see inside the compiled module.
+**Maintenance rule:** when a method or function is added to or changed in `ketforge-py`, update `_ketforge.pyi` by hand. mypy cannot see inside the compiled module.
 
 ## Layer 4: Validation (`tests/`, plus unit tests in each crate)
 
@@ -72,11 +72,11 @@ Production code never depends on this layer.
 **State vector**
 
 1. Python builds a `Circuit` by calling methods such as `circuit.h(0)` or `circuit.x(1, controls=[0])`. Each call crosses into Rust once, and the core validates it immediately.
-2. `statevector(circuit)` makes one call into the bindings.
+2. `circuit.statevector()` makes one call into the bindings.
 3. The bindings pass the circuit to the core, which applies each `GateOperation` in order.
 4. The core returns the amplitudes, and the bindings hand them to Python as a `complex128` NumPy array.
 
-**Sampling** follows the same path: Python calls `sample(circuit, shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
+**Sampling** follows the same path: Python calls `circuit.sample(shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
 
 **Conventions shared by all layers**
 - Qubit 0 is the least-significant bit of a basis-state index (little-endian, as in Qiskit).

@@ -2,8 +2,13 @@
 
 Requirements and decisions are in `spec.md`. Test-first in every step: write tests and compiling stubs, show them failing, get review, then implement. Do not edit tests to pass.
 
+- [x] S0 (GREEN, Python + docs): Make `statevector` a `Circuit` method and remove the module-level function. Satisfies R4, R5 (API).
+  - **Status:** done; `DEC-006` recorded.
+  - **Files:** `crates/ketforge-py/src/lib.rs` moves `statevector` into the `circuit_methods!` `#[pymethods]` block; `python/ketforge/_ketforge.pyi`, `__init__.py`, examples, tests, README, `ARCHITECTURE.md`, `LAYERS.md`, `IMPLEMENTATION_PLAN.md` and `DECISIONS.md` updated.
+  - **Tests:** existing 126 Python cases pass with `circuit.statevector()`; `examples/hadamard.py` runs.
+
 - [ ] S1 (RED, Python): Tests plus stubs for `Circuit.add_gate` and `_ketforge.pyi`. Satisfies R1, R5.
-  - **Status:** not started.
+  - **Status:** stashed in git (`KET-1.3 S1: add_gate RED tests and stub`); awaiting review after S0 commit.
   - **Files:**
     - `crates/ketforge-py/src/lib.rs`: add `add_gate` pymethod stub inside the existing `circuit_methods!` `#[pymethods]` block, signature `#[pyo3(signature = (matrix, target, *, controls = None))]`, accepting `matrix: &Bound<'py, PyAny>`, `target: isize`, `controls: Option<Vec<isize>>`, returning `PyResult<PyRefMut<'py, Self>>`; body `todo!()` after touching arguments.
     - `python/ketforge/_ketforge.pyi`: import `ArrayLike` via `numpy.typing`; add `def add_gate(self, matrix: npt.ArrayLike, target: int, *, controls: Sequence[int] | None = None) -> Circuit: ...`.
@@ -64,7 +69,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
     - Controls chosen from other qubits, one or two, distinct; for `n=1` none. Targets and controls valid.
     - Custom matrix: deterministic SU(2) from three random angles, e.g. `[[cos(theta/2), -exp(i*lambda)*sin(theta/2)], [exp(i*phi)*sin(theta/2), exp(i*(phi+lambda))*cos(theta/2)]]`; pass same `np.complex128` matrix to KetForge `add_gate` and Qiskit `UnitaryGate`.
     - Qiskit mapping: fixed/parametrised gates via library objects and `.control(k, annotated=False)` when controlled; custom via `UnitaryGate`; wrappers via `cx`, `cz`, `cp`, `ccx`; qargs `[...controls, target]`.
-    - Compare `statevector(circuit)` to `Statevector(reference).data` with `np.testing.assert_allclose(..., atol=1e-12)`.
+    - Compare `circuit.statevector()` to `Statevector(reference).data` with `np.testing.assert_allclose(..., atol=1e-12)`.
   - **Gotchas:** same RNG draws for both libraries or construct once as `(name, args, matrix)` specs before building circuits; avoid Qiskit deprecation warnings with `annotated=False`; no global phase adjustment; keep test runtime low.
   - **Done when:** `just check` passes and random suite covers all four qubit counts.
 
@@ -76,7 +81,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
     - `README.md`: add example run commands, `add_gate` and `swap` API, custom gate validation errors, update current capabilities.
     - `docs/LAYERS.md`: current support includes custom matrices, SWAP and Bell/GHZ examples; layer notes for `add_gate`, SWAP.
     - `docs/ARCHITECTURE.md`: rename `Circuit::apply` to `Circuit::add_gate`; mention custom matrix validation via `Gate::new` and SWAP composed from three CNOTs.
-    - `docs/DECISIONS.md`: append `DEC-006` recording D1 to D6, including `Circuit::apply` rename superseding `DEC-005` naming; do not edit old entries.
+    - `docs/DECISIONS.md`: append `DEC-007` recording D1 to D6, including `Circuit::apply` rename superseding `DEC-005` naming; `DEC-006` already records D8; do not edit old entries.
     - Update stale `Circuit::apply` references in `.plans/KET-1.2-controls/` and live docs where needed.
   - **Gotchas:** run both examples from repo root; check printed amplitudes and bit order; `just check` does not run examples.
   - **Done when:** `just check` passes and both example commands run with expected output.

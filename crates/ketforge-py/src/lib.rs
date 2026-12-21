@@ -147,6 +147,12 @@ macro_rules! circuit_methods {
                     .map_err(to_py_err)?;
                 Ok(slf)
             }
+
+            fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
+                let inner = &self.inner;
+                let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
+                PyArray1::from_vec(py, amplitudes)
+            }
         }
     };
 }
@@ -164,16 +170,8 @@ circuit_methods!(
     rz => Gate::rz
 );
 
-#[pyfunction]
-fn statevector<'py>(py: Python<'py>, circuit: &Circuit) -> Bound<'py, PyArray1<Complex64>> {
-    let inner = &circuit.inner;
-    let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
-    PyArray1::from_vec(py, amplitudes)
-}
-
 #[pymodule]
 fn _ketforge(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
-    m.add_function(wrap_pyfunction!(statevector, m)?)?;
     m.add_class::<Circuit>()
 }

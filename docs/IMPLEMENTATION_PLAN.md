@@ -30,11 +30,11 @@ Milestones 4–6 are directional. Revisit them based on learning and measured ne
 ## 3. Milestone 0 — Vertical slice
 
 ```python
-from ketforge import Circuit, statevector
+from ketforge import Circuit
 
 circuit = Circuit(1)
 circuit.h(0)
-state = statevector(circuit)
+state = circuit.statevector()
 # Approximately [1/sqrt(2), 1/sqrt(2)], dtype complex128
 ```
 
@@ -56,7 +56,7 @@ state = statevector(circuit)
 
 ### 0.3 Python path and correctness
 
-- Expose `Circuit`, `h` and `statevector`.
+- Expose `Circuit` with `h` and `statevector()` methods.
 - Raise a clear exception immediately for an invalid qubit.
 - Check values, dtype, shape and norm analytically and against Qiskit, including an asymmetric multi-qubit case that would reveal an indexing error.
 

@@ -34,3 +34,7 @@ Milestone 1 is split into three packages: KET-1.1 named single-qubit gates, KET-
 - D4: `Error::DuplicateQubit { qubit }` is added; out-of-range controls reuse `Error::QubitOutOfRange`. Python maps out-of-range qubits to `IndexError` and duplicates to `ValueError`. `GateOperation::apply` checks the state qubit count and leaves the state unchanged on error; `Circuit::apply` checks the circuit size.
 
 Closes `BL-001`.
+
+## DEC-006: Execution methods on `Circuit` (2026-12-21, KET-1.3)
+
+`statevector` is a method on the Python `Circuit`, `circuit.statevector()`, replacing the module-level `statevector(circuit)` function. The PyO3 method forwards to core `Circuit::statevector` with the GIL released. Future execution, including `circuit.sample(shots, seed=None)`, will also be a method rather than a free function so the API stays consistent; `Circuit` remains stateless and holds no run results. This supersedes the function API in `ARCHITECTURE.md` §4.4 and KET-0.3 D4. Reason: method calls read better for larger circuits, chain with gate methods and are discoverable on the circuit object.

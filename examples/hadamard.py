@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from ketforge import Circuit, statevector
+from ketforge import Circuit
 
 
 def show(state: np.ndarray, n_qubits: int) -> None:
@@ -14,12 +14,12 @@ def show(state: np.ndarray, n_qubits: int) -> None:
 one_qubit = Circuit(1)
 one_qubit.h(0)
 print("H on qubit 0 of 1:")
-show(statevector(one_qubit), 1)
+show(one_qubit.statevector(), 1)
 
 three_qubits = Circuit(3)
 three_qubits.h(2)
 print("H on qubit 2 of 3 (qubit 0 is the rightmost bit):")
-show(statevector(three_qubits), 3)
+show(three_qubits.statevector(), 3)
 
 try:
     three_qubits.h(3)
