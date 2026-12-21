@@ -6,6 +6,7 @@ use pyo3::exceptions::{PyIndexError, PyValueError};
 use pyo3::prelude::*;
 
 const INVALID_MATRIX_MESSAGE: &str = "gate matrix must be a 2x2 complex array";
+const REPR_AMPLITUDES: usize = 8;
 const INVALID_STATE_MESSAGE: &str = "state amplitudes must be a 1-D complex array";
 
 fn to_py_err(error: ketforge_core::Error) -> PyErr {
@@ -106,6 +107,26 @@ impl StateVector {
 
     fn __len__(&self) -> usize {
         self.inner.amplitudes().len()
+    }
+
+    fn __repr__(&self) -> String {
+        let amplitudes = self.inner.amplitudes();
+        let shown: Vec<String> = amplitudes
+            .iter()
+            .take(REPR_AMPLITUDES)
+            .map(|a| format!("{:.4}{:+.4}j", a.re, a.im))
+            .collect();
+        let ellipsis = if amplitudes.len() > REPR_AMPLITUDES {
+            ", ..."
+        } else {
+            ""
+        };
+        format!(
+            "StateVector(n_qubits={}, amplitudes=[{}{}])",
+            self.inner.n_qubits(),
+            shown.join(", "),
+            ellipsis
+        )
     }
 }
 
