@@ -37,7 +37,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
 - [x] S4 (GREEN, Python): Implement `extract_state` and the `StateVector` class. Satisfies R4.
   - **Done when:** `tests/test_state_vector.py` passes and `just check` passes.
 
-- [ ] S5 (RED, Python): `Circuit.run` stub and tests. Satisfies R4.
+- [x] S5 (RED, Python): `Circuit.run` stub and tests. Satisfies R4.
   - **Files:** `Circuit.run(*, initial_state=None)` stub in the bindings and `_ketforge.pyi`. New `tests/test_run.py`. `statevector()` stays for now.
   - **Tests:**
     - `test_run_defaults_to_the_zero_state`: `Circuit(1).h(0).run()` equals `[1/√2, 1/√2]`.
@@ -47,7 +47,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
     - `test_run_rejects_invalid_initial_state`: unnormalised `[1, 1]` and a one-qubit state on a two-qubit circuit both give `ValueError`. Catches a missing error mapping for `NotNormalised` and `StateSizeMismatch`.
   - **Done when:** the new tests fail, the existing tests pass, and ruff and mypy are clean.
 
-- [ ] S6 (GREEN, Python): Implement `Circuit.run`. Satisfies R4.
+- [x] S6 (GREEN, Python): Implement `Circuit.run`. Satisfies R4.
   - **Done when:** `tests/test_run.py` passes and `just check` passes.
 
 - [ ] S7 (Python, migration): Remove `Circuit.statevector()` and change every call site to pass `circuit.run()` straight to NumPy (`np.testing.assert_allclose(circuit.run(), expected)`) or `np.asarray(circuit.run())` in `tests/`, `examples/`, README, `_ketforge.pyi` and the bindings. Satisfies R4.

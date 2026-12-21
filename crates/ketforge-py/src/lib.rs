@@ -258,6 +258,27 @@ macro_rules! circuit_methods {
                 Ok(slf)
             }
 
+            #[pyo3(signature = (*, initial_state = None))]
+            fn run(
+                &self,
+                py: Python<'_>,
+                initial_state: Option<&Bound<'_, PyAny>>,
+            ) -> PyResult<StateVector> {
+                let circuit = &self.inner;
+                let inner = match initial_state {
+                    None => py.detach(|| circuit.run()),
+                    Some(initial) => {
+                        let mut state = match initial.cast::<StateVector>() {
+                            Ok(existing) => existing.get().inner.clone(),
+                            Err(_) => extract_state(initial)?,
+                        };
+                        py.detach(|| circuit.run_on(&mut state)).map_err(to_py_err)?;
+                        state
+                    }
+                };
+                Ok(StateVector { inner })
+            }
+
             fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
                 let inner = &self.inner;
                 let amplitudes = py.detach(|| inner.run().into_amplitudes());
