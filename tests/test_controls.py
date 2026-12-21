@@ -19,32 +19,38 @@ from qiskit.circuit.library import (  # type: ignore[import-untyped]
 )
 from qiskit.quantum_info import Statevector  # type: ignore[import-untyped]
 
-from ketforge import Circuit, statevector
+from ketforge import Circuit
+from tests.common import TOLERANCE
 
-TOLERANCE = 1e-12
 GATE_ANGLE = 0.7
 
 
 def _apply_ketforge_wrapper(circuit: Circuit, wrapper: str, qubits: tuple[int, ...]) -> None:
-    if wrapper == "cx":
-        circuit.cx(qubits[0], qubits[1])
-    elif wrapper == "cz":
-        circuit.cz(qubits[0], qubits[1])
-    elif wrapper == "cp":
-        circuit.cp(qubits[0], qubits[1], GATE_ANGLE)
-    else:
-        circuit.ccx(qubits[0], qubits[1], qubits[2])
+    match wrapper:
+        case "cx":
+            circuit.cx(qubits[0], qubits[1])
+        case "cz":
+            circuit.cz(qubits[0], qubits[1])
+        case "cp":
+            circuit.cp(qubits[0], qubits[1], GATE_ANGLE)
+        case "ccx":
+            circuit.ccx(qubits[0], qubits[1], qubits[2])
+        case _:
+            raise AssertionError(f"unknown wrapper: {wrapper}")
 
 
 def _apply_qiskit_wrapper(reference: Any, wrapper: str, qubits: tuple[int, ...]) -> None:
-    if wrapper == "cx":
-        reference.cx(qubits[0], qubits[1])
-    elif wrapper == "cz":
-        reference.cz(qubits[0], qubits[1])
-    elif wrapper == "cp":
-        reference.cp(GATE_ANGLE, qubits[0], qubits[1])
-    else:
-        reference.ccx(qubits[0], qubits[1], qubits[2])
+    match wrapper:
+        case "cx":
+            reference.cx(qubits[0], qubits[1])
+        case "cz":
+            reference.cz(qubits[0], qubits[1])
+        case "cp":
+            reference.cp(GATE_ANGLE, qubits[0], qubits[1])
+        case "ccx":
+            reference.ccx(qubits[0], qubits[1], qubits[2])
+        case _:
+            raise AssertionError(f"unknown wrapper: {wrapper}")
 
 
 def controlled_wrapper_cases() -> list[Any]:
@@ -85,7 +91,7 @@ def test_controlled_wrappers_match_qiskit_for_every_3_qubit_arrangement(
     _apply_ketforge_wrapper(circuit, wrapper, qubits)
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(statevector(circuit), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
 
 
 def controlled_gate_cases() -> list[Any]:
@@ -125,7 +131,7 @@ def test_controls_keyword_matches_qiskit_for_every_gate_method(
     reference.append(qiskit_gate, [2, 0])
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(statevector(circuit), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
 
 
 def _bell_circuits() -> tuple[Circuit, Any]:
@@ -173,7 +179,7 @@ def test_custom_circuits_match_qiskit(
     circuit, reference = build()
     expected: npt.NDArray[np.complex128] = Statevector(reference).data
 
-    np.testing.assert_allclose(statevector(circuit), expected, atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.statevector(), expected, atol=TOLERANCE)
 
 
 @pytest.mark.parametrize("control", [2, -1])
@@ -210,4 +216,4 @@ def test_controls_none_and_empty_list_match_omitted_controls(
 
     circuit.x(0, controls=controls)
 
-    np.testing.assert_allclose(statevector(circuit), statevector(reference), atol=TOLERANCE)
+    np.testing.assert_allclose(circuit.statevector(), reference.statevector(), atol=TOLERANCE)

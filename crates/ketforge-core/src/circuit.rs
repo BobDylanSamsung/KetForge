@@ -27,65 +27,65 @@ impl Circuit {
 
     /// Appends a Hadamard on `target`, leaving the circuit unchanged on error.
     pub fn h(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::hadamard(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::hadamard(), target)?)
     }
 
     /// Appends a Pauli-X gate on `target`, leaving the circuit unchanged on error.
     pub fn x(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::x(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::x(), target)?)
     }
 
     /// Appends a Pauli-Y gate on `target`, leaving the circuit unchanged on error.
     pub fn y(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::y(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::y(), target)?)
     }
 
     /// Appends a Pauli-Z gate on `target`, leaving the circuit unchanged on error.
     pub fn z(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::z(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::z(), target)?)
     }
 
     /// Appends a S gate on `target`, leaving the circuit unchanged on error.
     pub fn s(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::s(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::s(), target)?)
     }
 
     /// Appends a T gate on `target`, leaving the circuit unchanged on error.
     pub fn t(&mut self, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::new(self.n_qubits, Gate::t(), target)?)
+        self.add_gate(GateOperation::new(self.n_qubits, Gate::t(), target)?)
     }
 
     /// Appends a phase gate by `theta` on `target`, leaving the circuit unchanged on error.
     pub fn phase(&mut self, target: usize, theta: f64) -> Result<(), Error> {
         GateOperation::validate_target(self.n_qubits, target)?;
         let operation = GateOperation::new(self.n_qubits, Gate::phase(theta)?, target)?;
-        self.apply(operation)
+        self.add_gate(operation)
     }
 
     /// Appends a X-rotation gate by `theta` on `target`, leaving the circuit unchanged on error.
     pub fn rx(&mut self, target: usize, theta: f64) -> Result<(), Error> {
         GateOperation::validate_target(self.n_qubits, target)?;
         let operation = GateOperation::new(self.n_qubits, Gate::rx(theta)?, target)?;
-        self.apply(operation)
+        self.add_gate(operation)
     }
 
     /// Appends a Y-rotation gate by `theta` on `target`, leaving the circuit unchanged on error.
     pub fn ry(&mut self, target: usize, theta: f64) -> Result<(), Error> {
         GateOperation::validate_target(self.n_qubits, target)?;
         let operation = GateOperation::new(self.n_qubits, Gate::ry(theta)?, target)?;
-        self.apply(operation)
+        self.add_gate(operation)
     }
 
     /// Appends a Z-rotation gate by `theta` on `target`, leaving the circuit unchanged on error.
     pub fn rz(&mut self, target: usize, theta: f64) -> Result<(), Error> {
         GateOperation::validate_target(self.n_qubits, target)?;
         let operation = GateOperation::new(self.n_qubits, Gate::rz(theta)?, target)?;
-        self.apply(operation)
+        self.add_gate(operation)
     }
 
     /// Appends a CNOT gate controlled by `control` targeting `target`.
     pub fn cx(&mut self, control: usize, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::controlled(
+        self.add_gate(GateOperation::controlled(
             self.n_qubits,
             Gate::x(),
             target,
@@ -95,7 +95,7 @@ impl Circuit {
 
     /// Appends a controlled-Z gate controlled by `control` targeting `target`.
     pub fn cz(&mut self, control: usize, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::controlled(
+        self.add_gate(GateOperation::controlled(
             self.n_qubits,
             Gate::z(),
             target,
@@ -108,12 +108,12 @@ impl Circuit {
         GateOperation::validate_qubits(self.n_qubits, target, &[control])?;
         let operation =
             GateOperation::controlled(self.n_qubits, Gate::phase(theta)?, target, &[control])?;
-        self.apply(operation)
+        self.add_gate(operation)
     }
 
     /// Appends a Toffoli gate controlled by `control1` and `control2` targeting `target`.
     pub fn ccx(&mut self, control1: usize, control2: usize, target: usize) -> Result<(), Error> {
-        self.apply(GateOperation::controlled(
+        self.add_gate(GateOperation::controlled(
             self.n_qubits,
             Gate::x(),
             target,
@@ -121,8 +121,17 @@ impl Circuit {
         )?)
     }
 
-    /// Adds a gate operation to the circuit, leaving the circuit unchanged on error.
-    pub fn apply(&mut self, operation: GateOperation) -> Result<(), Error> {
+    /// Appends a SWAP gate between two qubits, leaving the circuit unchanged on error.
+    /// A SWAP gate can be decomposed into 3 cx gates
+    pub fn swap(&mut self, target1: usize, target2: usize) -> Result<(), Error> {
+        self.cx(target1, target2)?;
+        self.cx(target2, target1)?;
+        self.cx(target1, target2)?;
+        Ok(())
+    }
+
+    /// Appends a gate operation for later execution, leaving the circuit unchanged on error.
+    pub fn add_gate(&mut self, operation: GateOperation) -> Result<(), Error> {
         operation.validate_for(self.n_qubits)?;
         self.ops.push(operation);
         Ok(())

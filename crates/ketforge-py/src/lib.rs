@@ -1,9 +1,11 @@
 //! Python bindings for KetForge.
 
 use ketforge_core::{Gate, GateOperation};
-use numpy::{Complex64, PyArray1};
+use numpy::{AllowTypeChange, Complex64, PyArray1, PyArrayLike2};
 use pyo3::exceptions::{PyIndexError, PyValueError};
 use pyo3::prelude::*;
+
+const INVALID_MATRIX_MESSAGE: &str = "gate matrix must be a 2x2 complex array";
 
 fn to_py_err(error: ketforge_core::Error) -> PyErr {
     let message = error.to_string();
@@ -11,6 +13,17 @@ fn to_py_err(error: ketforge_core::Error) -> PyErr {
         ketforge_core::Error::QubitOutOfRange { .. } => PyIndexError::new_err(message),
         _ => PyValueError::new_err(message),
     }
+}
+
+fn extract_2x2(matrix: &Bound<'_, PyAny>) -> PyResult<[[Complex64; 2]; 2]> {
+    let array: PyArrayLike2<'_, Complex64, AllowTypeChange> = matrix
+        .extract()
+        .map_err(|_| PyValueError::new_err(INVALID_MATRIX_MESSAGE))?;
+    let view = array.as_array();
+    if view.shape() != [2, 2] {
+        return Err(PyValueError::new_err(INVALID_MATRIX_MESSAGE));
+    }
+    Ok([[view[[0, 0]], view[[0, 1]]], [view[[1, 0]], view[[1, 1]]]])
 }
 
 /// Converts a Python target; negative indices are out of range, not from the end.
@@ -65,7 +78,7 @@ macro_rules! circuit_methods {
                             &controls,
                         )
                         .map_err(to_py_err)?;
-                        slf.inner.apply(operation).map_err(to_py_err)?;
+                        slf.inner.add_gate(operation).map_err(to_py_err)?;
                     }
                     Ok(slf)
                 }
@@ -92,11 +105,32 @@ macro_rules! circuit_methods {
                             &controls,
                         )
                         .map_err(to_py_err)?;
-                        slf.inner.apply(operation).map_err(to_py_err)?;
+                        slf.inner.add_gate(operation).map_err(to_py_err)?;
                     }
                     Ok(slf)
                 }
             )*
+
+            #[pyo3(signature = (matrix, target, *, controls = None))]
+            fn add_gate<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                matrix: &Bound<'py, PyAny>,
+                target: isize,
+                controls: Option<Vec<isize>>,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                let matrix = extract_2x2(matrix)?;
+                let gate = Gate::new(matrix).map_err(to_py_err)?;
+                let target = target_index(target);
+                let controls = control_indices(controls);
+                let operation = if controls.is_empty() {
+                    GateOperation::new(slf.inner.n_qubits(), gate, target)
+                } else {
+                    GateOperation::controlled(slf.inner.n_qubits(), gate, target, &controls)
+                }
+                .map_err(to_py_err)?;
+                slf.inner.add_gate(operation).map_err(to_py_err)?;
+                Ok(slf)
+            }
 
             fn cx<'py>(
                 mut slf: PyRefMut<'py, Self>,
@@ -147,6 +181,23 @@ macro_rules! circuit_methods {
                     .map_err(to_py_err)?;
                 Ok(slf)
             }
+
+            fn swap<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                target1: isize,
+                target2: isize,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .swap(target_index(target1), target_index(target2))
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
+
+            fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
+                let inner = &self.inner;
+                let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
+                PyArray1::from_vec(py, amplitudes)
+            }
         }
     };
 }
@@ -164,16 +215,8 @@ circuit_methods!(
     rz => Gate::rz
 );
 
-#[pyfunction]
-fn statevector<'py>(py: Python<'py>, circuit: &Circuit) -> Bound<'py, PyArray1<Complex64>> {
-    let inner = &circuit.inner;
-    let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
-    PyArray1::from_vec(py, amplitudes)
-}
-
 #[pymodule]
 fn _ketforge(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
-    m.add_function(wrap_pyfunction!(statevector, m)?)?;
     m.add_class::<Circuit>()
 }

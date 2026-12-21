@@ -13,7 +13,7 @@ It is designed for project-based learning and a public engineering portfolio, no
 
 ```mermaid
 flowchart TB
-    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit, statevector, sample]
+    U[Python: experiments, analysis, plotting] --> B[PyO3 crate: Circuit with gates, statevector, sample]
     B --> S[Rust core crate: Gate, StateVector, apply, sample]
     S --> B
     B --> O[NumPy arrays, dicts, Python exceptions]
@@ -61,9 +61,9 @@ struct Gate {
 }
 ```
 
-`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction. Placement and controls live in a public `GateOperation`: it holds a `Gate`, a target and zero or more controls, validates them against a qubit count, and applies its control mask through a crate-private masked kernel on `StateVector`. `Circuit` stores a list of `GateOperation`s; the ten core gate methods keep target-only signatures and build operations internally, while `Circuit::apply(GateOperation)` validates and records a caller-built operation. `Circuit` never computes masks or branches on controls. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations.
+`Gate::new` accepts the 2x2 array and validates it; named gates use the unchecked path because their matrices are unitary by construction, and custom matrices from Python enter through `Gate::new`. Placement and controls live in a public `GateOperation`: it holds a `Gate`, a target and zero or more controls, validates them against a qubit count, and applies its control mask through a crate-private masked kernel on `StateVector`. `Circuit` stores a list of `GateOperation`s; the ten core gate methods keep target-only signatures and build operations internally, while `Circuit::add_gate(GateOperation)` validates and records a caller-built operation. `Circuit` never computes masks or branches on controls. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations.
 
-Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP can be built from three CNOTs.
+Named gates are constructors for `Gate`. CNOT is X with one control, and controlled-phase and multi-controlled Z need no new kernel. SWAP is composed from three CNOTs (`Circuit::swap`).
 
 Introduce an `enum Op` only when a second kind of operation, such as mid-circuit measurement, is needed.
 
@@ -81,8 +81,8 @@ struct StateVector {
 ### 4.4 Python boundary
 
 - `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
-- Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations. Bindings convert qubit arguments and build `GateOperation`s through core constructors; all validation stays in the core.
-- `statevector(circuit)` and `sample(circuit, shots, seed=None)` are separate functions. There is no simulator object until there is configuration for it to hold.
+- Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations, and `swap` over three CNOTs. Bindings convert qubit arguments and array-like gate matrices and build `GateOperation`s through core constructors; all validation stays in the core.
+- `circuit.statevector()` and, later, `circuit.sample(shots, seed=None)` are methods on `Circuit` (`DEC-006`). There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results.
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
 - State vectors are returned as NumPy arrays, counts as a plain `dict[str, int]`, and errors as Python exceptions.
 - Release the GIL during execution.
@@ -92,7 +92,7 @@ struct StateVector {
 ### 4.5 Gates and state preparation
 
 - Provide standard named gates as methods, such as `circuit.h(0)`.
-- Support arbitrary single-qubit 2×2 unitary matrices, optionally with controls.
+- Support arbitrary single-qubit 2×2 unitary matrices through `circuit.add_gate(matrix, target, *, controls=None)`. Accept any array-like NumPy can convert to `complex128`, validate through `Gate::new`, and never rescale input.
 - Default to the initial state `|0…0⟩`; optionally accept a normalised state vector of length `2^n`.
 
 ### 4.6 Validation
@@ -133,9 +133,9 @@ docs/
 
 ## 5. Data flow
 
-**State vector:** Python builds a `Circuit` → `statevector` makes one call into Rust → the core applies each gate → a `complex128` array is returned.
+**State vector:** Python builds a `Circuit` → `circuit.statevector()` makes one call into Rust → the core applies each gate → a `complex128` array is returned.
 
-**Sampling:** Python calls `sample` with shots and an optional seed → the core runs the circuit once → it samples the final probabilities → a dictionary of counts is returned.
+**Sampling:** Python calls `circuit.sample(shots, seed=None)` → the core runs the circuit once → it samples the final probabilities → a dictionary of counts is returned.
 
 ## 6. Invariants
 

@@ -34,3 +34,17 @@ Milestone 1 is split into three packages: KET-1.1 named single-qubit gates, KET-
 - D4: `Error::DuplicateQubit { qubit }` is added; out-of-range controls reuse `Error::QubitOutOfRange`. Python maps out-of-range qubits to `IndexError` and duplicates to `ValueError`. `GateOperation::apply` checks the state qubit count and leaves the state unchanged on error; `Circuit::apply` checks the circuit size.
 
 Closes `BL-001`.
+
+## DEC-006: Execution methods on `Circuit` (2026-12-21, KET-1.3)
+
+`statevector` is a method on the Python `Circuit`, `circuit.statevector()`, replacing the module-level `statevector(circuit)` function. The PyO3 method forwards to core `Circuit::statevector` with the GIL released. Future execution, including `circuit.sample(shots, seed=None)`, will also be a method rather than a free function so the API stays consistent; `Circuit` remains stateless and holds no run results. This supersedes the function API in `ARCHITECTURE.md` §4.4 and KET-0.3 D4. Reason: method calls read better for larger circuits, chain with gate methods and are discoverable on the circuit object.
+
+## DEC-007: Custom gates, SWAP and randomised checks (2026-12-21, KET-1.3)
+
+- D1: Python `Circuit.add_gate(matrix, target, *, controls=None)` validates through `Gate::new`; the bindings only convert the array and map errors, with no maths.
+- D2: `add_gate` accepts any array-like NumPy can convert to `complex128`, copies four entries into `[[Complex64; 2]; 2]` and never rescales. Wrong shape or dimensionality, conversion failure, non-finite entry or non-unitary matrix raises `ValueError` and leaves the circuit unchanged. `extract_2x2` takes `&Bound<PyAny>`, extracts `PyArrayLike2<Complex64, AllowTypeChange>` and maps NumPy extraction errors (including `TypeError` for wrong dimensionality) to `ValueError`. The pyo3 `num-complex` feature is enabled for `Complex64` extraction.
+- D3: Core `Circuit::apply(GateOperation)` is renamed to `Circuit::add_gate(GateOperation)`, superseding the name in `DEC-005`; behaviour is unchanged. Named gate methods and the controlled gate methods keep their names and signatures.
+- D4: Core `Circuit::swap(target1, target2)` composes `cx(target1, target2)`, `cx(target2, target1)`, `cx(target1, target2)`; the Python method returns `self`. No new gate matrix or kernel.
+- D5: `add_gate` and `swap` live in the existing single `#[pymethods]` block inside `circuit_methods!`; PyO3 `multiple-pymethods` remains disabled (`DEC-006` records the `statevector()` method).
+- D6: Randomised tests in `tests/test_random_circuits.py` use seeded stdlib `random.Random`, 12 circuits (three per qubit count 1 to 4), five operations per circuit covering fixed, parametrised, custom and, when qubits allow, controlled gates generated through `controls=`; `cx`, `cz`, `cp` and `ccx` remain covered by `tests/test_controls.py`. Custom matrices use the `unitary_2x2` three-angle unitary parameterisation; Qiskit uses `UnitaryGate` and `.control(k, annotated=False)`.
+- No backlog entry is closed; `BL-004` (multi-target unitaries) remains unscheduled.
