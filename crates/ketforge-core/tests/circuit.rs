@@ -1,8 +1,8 @@
-use ketforge_core::{Circuit, Error, MAX_QUBITS};
+use ketforge_core::{Circuit, Error, MAX_QUBITS, StateVector};
 use rstest::rstest;
 
 mod common;
-use common::{assert_amplitudes, basis_state, real};
+use common::{assert_amplitudes, assert_states_close, basis_state, normalized_state, real};
 
 const FRAC_1_SQRT_2: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
@@ -92,4 +92,49 @@ fn rejected_hadamard_leaves_the_circuit_unchanged() {
     let _ = circuit.h(2);
 
     assert_eq!(circuit.statevector(), state_before);
+}
+
+#[test]
+fn run_applies_gates_to_the_given_state() {
+    let mut circuit = Circuit::new(2).unwrap();
+    circuit.x(1).unwrap();
+    let mut state = StateVector::from_amplitudes(basis_state(2, 1)).unwrap();
+
+    circuit.run(&mut state).unwrap();
+
+    assert_eq!(state.amplitudes(), basis_state(2, 3).as_slice());
+}
+
+#[test]
+fn run_applies_gates_to_a_superposition_with_complex_amplitudes() {
+    let mut circuit = Circuit::new(2).unwrap();
+    circuit.h(0).unwrap();
+    let mut state = normalized_state(2);
+    let a = state.amplitudes().to_vec();
+    let expected = [
+        (a[0] + a[1]) * FRAC_1_SQRT_2,
+        (a[0] - a[1]) * FRAC_1_SQRT_2,
+        (a[2] + a[3]) * FRAC_1_SQRT_2,
+        (a[2] - a[3]) * FRAC_1_SQRT_2,
+    ];
+
+    circuit.run(&mut state).unwrap();
+
+    assert_states_close(state.amplitudes(), &expected);
+}
+
+#[test]
+fn run_rejects_a_state_with_a_different_qubit_count() {
+    let circuit = Circuit::new(2).unwrap();
+    let mut state = StateVector::from_amplitudes(basis_state(1, 0)).unwrap();
+
+    let result = circuit.run(&mut state);
+
+    assert_eq!(
+        result,
+        Err(Error::StateSizeMismatch {
+            expected: 2,
+            actual: 1
+        })
+    );
 }

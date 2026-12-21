@@ -229,7 +229,7 @@ fn into_amplitudes_returns_the_state_amplitudes() {
 fn state_from_amplitudes_keeps_the_amplitudes_and_infers_the_qubit_count(
     #[values(1, 2, 3, 4)] n_qubits: usize,
 ) {
-    let amplitudes = vec![real(1.0); 1 << n_qubits];
+    let amplitudes = normalized_state(n_qubits).into_amplitudes();
 
     let state = StateVector::from_amplitudes(amplitudes.clone()).unwrap();
 
@@ -245,4 +245,38 @@ fn state_from_amplitudes_rejects_a_non_power_of_two_length(#[values(0, 1, 3, 6)]
     let result = StateVector::from_amplitudes(amplitudes);
 
     assert_eq!(result, Err(Error::InvalidStateLength { len: length }));
+}
+
+#[test]
+fn state_from_amplitudes_rejects_a_non_finite_amplitude() {
+    let amplitudes = vec![real(f64::NAN), real(0.0)];
+
+    let result = StateVector::from_amplitudes(amplitudes);
+
+    assert_eq!(result, Err(Error::NonFiniteValue));
+}
+
+/// The squared norm may differ from 1 by at most the input tolerance of 1e-8.
+#[rstest]
+#[case::within_tolerance(0.5e-8, Ok(()))]
+#[case::beyond_tolerance(2e-8, Err(Error::NotNormalised))]
+fn state_from_amplitudes_checks_the_norm_at_the_tolerance(
+    #[case] excess: f64,
+    #[case] expected: Result<(), Error>,
+) {
+    let amplitudes = vec![real((1.0 + excess).sqrt()), real(0.0)];
+
+    let result = StateVector::from_amplitudes(amplitudes);
+
+    assert_eq!(result.map(|_| ()), expected);
+}
+
+#[test]
+fn probabilities_are_squared_magnitudes_in_basis_order() {
+    let state = normalized_state(3);
+
+    let probabilities = state.probabilities();
+
+    let expected: Vec<f64> = state.amplitudes().iter().map(|a| a.norm_sqr()).collect();
+    assert_eq!(probabilities, expected);
 }
