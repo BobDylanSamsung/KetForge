@@ -33,8 +33,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Gotchas:** matrix extraction and `Gate::new` errors must map through `to_py_err`/`PyValueError`; conversion errors before qubit validation is acceptable. No array math in bindings; just copy four entries. `Gate::new` handles finite-before-unitary order. `PyArrayLike2` `DimensionalityError` is `TypeError` and must be mapped to `ValueError` by the helper.
   - **Done when:** `just check` passes and `tests/test_custom_gate.py` passes.
 
-- [ ] S3 (RED, core): Tests plus stub for `Circuit::swap`. Satisfies R2.
-  - **Status:** tests and stub written, awaiting review.
+- [x] S3 (RED, core): Tests plus stub for `Circuit::swap`. Satisfies R2.
+  - **Status:** done; `swap.rs` covers basis, asymmetric superposition and invalid placement.
   - **Files:**
     - `crates/ketforge-core/src/circuit.rs`: add `pub fn swap(&mut self, _target1: usize, _target2: usize) -> Result<(), Error>` stub (`todo!()`).
     - `crates/ketforge-core/tests/swap.rs` (new): basis, superposition, invalid placement tests.
@@ -45,8 +45,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Gotchas:** tests compile against stub; existing suite green in RED.
   - **Done when:** tests reviewed and `cargo test -p ketforge-core` compiles with new `swap` tests failing and existing tests passing.
 
-- [ ] S4 (GREEN, core + Python): Implement core `Circuit::swap`, PyO3 `swap`, pyi and Python Qiskit tests. Satisfies R2, R5.
-  - **Status:** not started.
+- [x] S4 (GREEN, core + Python): Implement core `Circuit::swap`, PyO3 `swap`, pyi and Python Qiskit tests. Satisfies R2, R5.
+  - **Status:** done; `just check` passes.
   - **Files:**
     - `crates/ketforge-core/src/circuit.rs`: implement `swap` as `self.cx(target1, target2)?; self.cx(target2, target1)?; self.cx(target1, target2)`.
     - `crates/ketforge-py/src/lib.rs`: add `swap` pymethod in same `#[pymethods]` block: `target1: isize, target2: isize`, calls `slf.inner.swap(target_index(target1), target_index(target2))`, returns `PyRefMut<Self>`.

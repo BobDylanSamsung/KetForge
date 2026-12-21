@@ -182,6 +182,17 @@ macro_rules! circuit_methods {
                 Ok(slf)
             }
 
+            fn swap<'py>(
+                mut slf: PyRefMut<'py, Self>,
+                target1: isize,
+                target2: isize,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                slf.inner
+                    .swap(target_index(target1), target_index(target2))
+                    .map_err(to_py_err)?;
+                Ok(slf)
+            }
+
             fn statevector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
                 let inner = &self.inner;
                 let amplitudes = py.detach(|| inner.statevector().into_amplitudes());
