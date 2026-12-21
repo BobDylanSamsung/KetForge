@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, controlled wrappers `cx`, `cz`, `cp`, `ccx` and `circuit.statevector()`; sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.statevector()` and Bell/GHZ examples; sampling is not yet implemented.
 
 ## Overview
 
@@ -24,6 +24,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 **Owns:**
 - Gates as a 2×2 matrix and `GateOperation` as a validated gate on a target with zero or more controls; the operation owns control-mask application.
 - Circuit validation: qubit ranges, distinct targets and controls, unitarity, the qubit limit.
+- SWAP composed from three CNOT operations; no separate SWAP kernel.
 - The state vector and the crate-private masked kernel that applies a gate operation to any target qubit.
 - Probabilities and seeded sampling.
 
@@ -37,7 +38,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 
 **Owns:**
 - The Python-facing `Circuit` class, which wraps the core's circuit representation.
-- Conversion of arguments in, including `controls` to qubit indices and construction of `GateOperation`s through core constructors, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
+- Conversion of arguments in, including `controls` to qubit indices and array-like gate matrices to 2x2 `Complex64` entries, and construction of `GateOperation`s through core constructors, and of results out (state vectors as NumPy `complex128` arrays, counts as `dict[str, int]`).
 - Mapping core errors to Python exceptions, so `circuit.h(5)` on a one-qubit circuit fails on that line.
 - Releasing the GIL while the core runs.
 
@@ -75,6 +76,11 @@ Production code never depends on this layer.
 2. `circuit.statevector()` makes one call into the bindings.
 3. The bindings pass the circuit to the core, which applies each `GateOperation` in order.
 4. The core returns the amplitudes, and the bindings hand them to Python as a `complex128` NumPy array.
+
+**Custom gate and SWAP**
+
+1. `circuit.add_gate(matrix, target, controls=...)` enters the bindings, which extract any array-like NumPy can convert to `complex128`, check the 2x2 shape and copy the four entries. `Gate::new` validates finiteness and unitarity; `GateOperation::new` or `GateOperation::controlled` validates placement; core `Circuit::add_gate` appends the operation. Invalid input raises `ValueError` and leaves the circuit unchanged.
+2. `circuit.swap(target1, target2)` calls core `Circuit::swap`, which appends three CNOT `GateOperation`s; there is no separate SWAP kernel.
 
 **Sampling** follows the same path: Python calls `circuit.sample(shots, seed=None)`, the core runs the circuit once, samples the final probabilities, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
 

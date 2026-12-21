@@ -73,8 +73,8 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write tes
   - **Gotchas:** same RNG draws for both libraries or construct once as `(name, args, matrix)` specs before building circuits; avoid Qiskit deprecation warnings with `annotated=False`; no global phase adjustment; keep test runtime low.
   - **Done when:** `just check` passes and random suite covers all four qubit counts.
 
-- [ ] S6: Examples and docs. Satisfies R4, R5.
-  - **Status:** not started.
+- [x] S6: Examples and docs. Satisfies R4, R5.
+  - **Status:** done; both examples run with expected amplitudes; `DEC-007` recorded.
   - **Files:**
     - `examples/bell.py`: `Circuit(2)`, `h(0)`, `cx(0, 1)`, print nonzero amplitudes with qubit 0 rightmost. Expected `|00>` and `|11>` amplitudes `1/sqrt(2)` (little-endian labels).
     - `examples/ghz.py`: `Circuit(3)`, `h(0)`, `cx(0, 1)`, `cx(1, 2)`, same output style; expected `|000>` and `|111>` amplitudes `1/sqrt(2)`.
