@@ -8,8 +8,8 @@ from qiskit import QuantumCircuit  # type: ignore[import-untyped]
 from qiskit.quantum_info import Statevector  # type: ignore[import-untyped]
 
 from ketforge import Circuit
+from tests.common import TOLERANCE
 
-TOLERANCE = 1e-12
 SQRT_HALF = 1 / np.sqrt(2)
 
 

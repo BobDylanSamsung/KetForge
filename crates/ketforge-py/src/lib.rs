@@ -98,6 +98,17 @@ macro_rules! circuit_methods {
                 }
             )*
 
+            #[pyo3(signature = (matrix, target, *, controls = None))]
+            fn add_gate<'py>(
+                _slf: PyRefMut<'py, Self>,
+                matrix: &Bound<'py, PyAny>,
+                target: isize,
+                controls: Option<Vec<isize>>,
+            ) -> PyResult<PyRefMut<'py, Self>> {
+                let _ = (matrix, target, controls);
+                todo!()
+            }
+
             fn cx<'py>(
                 mut slf: PyRefMut<'py, Self>,
                 control: isize,
