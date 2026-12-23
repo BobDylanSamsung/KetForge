@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.run(initial_state=...)` returning a `StateVector` with `amplitudes()`, `probabilities()` and `sample(shots, *, seed=None)`, `circuit.run_steps(initial_state=...)` returning the state before and after each operation, `ketforge.explain(circuit)`, text circuit diagrams via `print(circuit)`, and Bell/GHZ examples.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.run(initial_state=...)` returning a `StateVector` with `amplitudes()`, `probabilities()` and `sample(shots, *, seed=None)`, `circuit.run_steps(initial_state=...)` returning the state before and after each operation, `ketforge.explain(circuit)`, text circuit diagrams via `print(circuit)`, matplotlib figures of circuits, states and sample counts in `ketforge.plot` (optional `ketforge[plot]` extra), and Bell/GHZ examples.
 
 ## Overview
 

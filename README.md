@@ -74,6 +74,8 @@ ax = plot_circuit(Circuit(2).h(0).cx(0, 1))
 ax.figure.savefig("bell.svg")
 ```
 
+`plot_state(state)` draws a `StateVector` (or any array of amplitudes) as bars: height is the probability, colour is the phase (a cyclic colormap, with a colourbar), and labels are little-endian bitstrings. `plot_counts(counts)` draws the dictionary from `state.sample(...)` in ascending key order. All three take an optional `ax` and return it. `examples/bell.py` draws the circuit, the state and the counts of a Bell pair.
+
 ## Explaining a circuit
 
 `explain(circuit)` walks through each operation: the call, the gate matrix, the full-system operator as a tensor product (with the dense matrix up to 4 qubits), and the state before and after in ket notation, with qubit 0 rightmost.
