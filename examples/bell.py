@@ -12,5 +12,7 @@ def show(state: StateVector) -> None:
 circuit = Circuit(2)
 circuit.h(0)
 circuit.cx(0, 1)
+print(circuit)
+print()
 print("Bell state (qubit 0 is the rightmost bit):")
 show(circuit.run())

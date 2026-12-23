@@ -51,7 +51,7 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
   - **Deviations:** see `log.md` (stored kind beside matrix, exact `==` with explicit `approx_eq`, named-kind recognition).
   - **Done when:** `just check` passes.
 
-- [ ] S2: Text circuit diagram (KET-3.2). Satisfies R2, R7 (angles).
+- [x] S2: Text circuit diagram (KET-3.2). Satisfies R2, R7 (angles).
   - **Tests (first):** `tests/test_draw.py` (new), calling `str(circuit)`, expected strings written literally:
     - `test_draw_bell`: `Circuit(2).h(0).cx(0, 1)`. Basic wires, control and `⊕`.
     - `test_draw_control_crosses_middle_wire`: `Circuit(3).x(0, controls=[2])`; the wire for qubit 1 shows `┼`. Catches missing vertical connectors.

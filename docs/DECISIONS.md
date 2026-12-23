@@ -81,3 +81,7 @@ Milestone 3 adds diagrams, step-by-step explanations and plots without a second 
 - D5: Per-step states come from one core call, `circuit.run_steps(*, initial_state=None) -> list[StateVector]`, an execution method named as a verb beside `run` (`DEC-008` D4), with read-out on each returned state (`DEC-008` D7). Core `Circuit::run_steps()` and `run_steps_from(&StateVector)` mirror `run` and `run_on`. Limits: 12 qubits for step states (`MAX_STEP_QUBITS`, reusing `Error::TooManyQubits`), 4 qubits for dense operators, none for diagrams.
 - D6: Visualisation is Milestone 3; the first release becomes Milestone 4 and later milestones shift by one.
 - D7: Milestone 2 features are visualised in Milestone 3: `run_steps` and `explain` accept `initial_state`, and `plot.plot_counts` draws `StateVector.sample` output.
+
+## DEC-011: Draw and Circuit import direction (2026-12-24)
+
+- D1: `draw.py` imports `Circuit` only for annotations, under `TYPE_CHECKING` with `from __future__ import annotations`, so `circuit.py` imports `render` at module top. This removes the `circuit` <-> `draw` import cycle that previously forced a function-local import in `Circuit.__str__`. `DEC-010` D4 is unchanged.

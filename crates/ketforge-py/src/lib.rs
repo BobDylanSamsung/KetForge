@@ -200,7 +200,7 @@ fn to_operation(py: Python<'_>, operation: &GateOperation) -> Operation {
     }
 }
 
-#[pyclass(module = "ketforge._ketforge")]
+#[pyclass(module = "ketforge._ketforge", subclass)]
 struct Circuit {
     inner: ketforge_core::Circuit,
 }
