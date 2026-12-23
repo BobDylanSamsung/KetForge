@@ -1,9 +1,13 @@
 //! Python bindings for KetForge.
 
+use std::collections::BTreeMap;
+
 use ketforge_core::{Gate, GateOperation};
 use numpy::{AllowTypeChange, Complex64, PyArray1, PyArrayLike1, PyArrayLike2};
-use pyo3::exceptions::{PyIndexError, PyValueError};
+use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
+use rand_chacha::ChaCha8Rng;
+use rand_chacha::rand_core::SeedableRng;
 
 const INVALID_MATRIX_MESSAGE: &str = "gate matrix must be a 2x2 complex array";
 const REPR_AMPLITUDES: usize = 8;
@@ -103,6 +107,30 @@ impl StateVector {
             Some(dtype) => array.call_method1("astype", (dtype,)),
             None => Ok(array),
         }
+    }
+
+    #[pyo3(signature = (shots, *, seed = None))]
+    fn sample(
+        &self,
+        py: Python<'_>,
+        shots: isize,
+        seed: Option<u64>,
+    ) -> PyResult<BTreeMap<String, usize>> {
+        let shots = usize::try_from(shots).unwrap_or(0);
+        let mut rng = match seed {
+            Some(seed) => ChaCha8Rng::seed_from_u64(seed),
+            None => ChaCha8Rng::try_from_rng(&mut getrandom::SysRng)
+                .map_err(|e| PyRuntimeError::new_err(e.to_string()))?,
+        };
+        let inner = &self.inner;
+        let counts = py
+            .detach(|| inner.sample(shots, &mut rng))
+            .map_err(to_py_err)?;
+        let width = inner.n_qubits();
+        Ok(counts
+            .into_iter()
+            .map(|(index, count)| (format!("{index:0width$b}"), count))
+            .collect())
     }
 
     fn __len__(&self) -> usize {

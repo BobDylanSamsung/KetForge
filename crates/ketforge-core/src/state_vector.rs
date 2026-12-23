@@ -1,4 +1,7 @@
+use std::collections::BTreeMap;
+
 use num_complex::Complex64;
+use rand_core::Rng;
 
 use crate::error::Error;
 use crate::gate::Gate;
@@ -9,6 +12,15 @@ use crate::limits::{INPUT_TOLERANCE, check_qubit_count};
 pub struct StateVector {
     amplitudes: Vec<Complex64>,
     n_qubits: usize,
+}
+
+/// Maps a random `u64` to a uniform `f64` in `[0, total)`.
+///
+/// Keeps the top 53 bits so every value is exactly representable and the result never
+/// reaches `total`. Scaling by `total` absorbs the norm drift `from_amplitudes` allows.
+fn draw_to_unit_range(draw: u64, total: f64) -> f64 {
+    const SCALE: f64 = 1.0 / (1u64 << 53) as f64;
+    (draw >> 11) as f64 * SCALE * total
 }
 
 impl StateVector {
@@ -53,6 +65,46 @@ impl StateVector {
     /// Returns the Born-rule probability `|a_i|^2` of each basis state.
     pub fn probabilities(&self) -> Vec<f64> {
         self.amplitudes.iter().map(|x| x.norm_sqr()).collect()
+    }
+
+    /// Measures every qubit `shots` times and returns the count of each basis index drawn.
+    pub fn sample<R: Rng + ?Sized>(
+        &self,
+        shots: usize,
+        rng: &mut R,
+    ) -> Result<BTreeMap<usize, usize>, Error> {
+        if shots == 0 {
+            return Err(Error::InvalidShots);
+        }
+        // build cdf function for probabilities
+        let mut cdf_values = self.probabilities();
+        for i in 1..cdf_values.len() {
+            cdf_values[i] += cdf_values[i - 1];
+        }
+        let total = *cdf_values.last().unwrap();
+
+        let mut result = BTreeMap::new();
+
+        // for each binary search cdf for first value >= u
+        for _ in 0..shots {
+            let u = draw_to_unit_range(rng.next_u64(), total);
+
+            let mut left = 0;
+            let mut right = cdf_values.len();
+
+            while left < right {
+                let current = left + (right - left) / 2;
+                let v = cdf_values[current];
+                if u >= v {
+                    left = current + 1;
+                } else {
+                    right = current;
+                }
+            }
+
+            *result.entry(left).or_insert(0) += 1;
+        }
+        Ok(result)
     }
 
     /// Consumes the state and returns its amplitudes without copying.

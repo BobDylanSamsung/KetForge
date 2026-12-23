@@ -2,7 +2,7 @@
 
 **Reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md) for design decisions, [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) for sequencing.
 
-This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.run(initial_state=...)` returning a `StateVector` with `amplitudes()` and `probabilities()`, and Bell/GHZ examples; sampling is not yet implemented.
+This document explains each layer of the repository, why it exists and how the layers talk to each other. Some behaviour described here is the target design; the current code supports `Circuit` with named single-qubit gates, optional controls, custom 2x2 unitary matrices via `add_gate`, controlled gates `cx`, `cz`, `cp`, `ccx`, `swap`, `circuit.run(initial_state=...)` returning a `StateVector` with `amplitudes()`, `probabilities()` and `sample(shots, *, seed=None)`, and Bell/GHZ examples.
 
 ## Overview
 
@@ -26,7 +26,7 @@ Everything runs in one process. The layers are code boundaries, not services. De
 - Circuit validation: qubit ranges, distinct targets and controls, unitarity, the qubit limit.
 - SWAP composed from three CNOT operations; no separate SWAP kernel.
 - The state vector and the crate-private masked kernel that applies a gate operation to any target qubit.
-- Probabilities and seeded sampling.
+- Probabilities and sampling from a caller-supplied RNG.
 
 **Does not own:** Python, PyO3 or NumPy types. It is a plain Rust library so the compiler enforces the boundary and `cargo test` can exercise it alone.
 
@@ -82,7 +82,7 @@ Production code never depends on this layer.
 1. `circuit.add_gate(matrix, target, controls=...)` enters the bindings, which extract any array-like NumPy can convert to `complex128`, check the 2x2 shape and copy the four entries. `Gate::new` validates finiteness and unitarity; `GateOperation::new` or `GateOperation::controlled` validates placement; core `Circuit::add_gate` appends the operation. Invalid input raises `ValueError` and leaves the circuit unchanged.
 2. `circuit.swap(target1, target2)` calls core `Circuit::swap`, which appends three CNOT `GateOperation`s; there is no separate SWAP kernel.
 
-**Sampling** follows the same path: Python calls `circuit.run()` once, then `state.sample(shots, seed=None)` on the result; the core samples the final probabilities and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
+**Sampling** follows the same path: Python calls `circuit.run()` once, then `state.sample(shots, seed=seed)` on the result; the bindings own seeding and build a ChaCha8 generator from `seed` or OS entropy, the core samples the final probabilities with it, and the bindings return a dictionary of counts with qubit 0 as the rightmost character.
 
 **Conventions shared by all layers**
 - Qubit 0 is the least-significant bit of a basis-state index (little-endian, as in Qiskit).

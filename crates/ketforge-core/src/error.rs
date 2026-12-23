@@ -22,6 +22,8 @@ pub enum Error {
     NotNormalised,
     /// A state's qubit count differs from the circuit's.
     StateSizeMismatch { expected: usize, actual: usize },
+    /// Sampling was asked for zero shots.
+    InvalidShots,
 }
 
 impl fmt::Display for Error {
@@ -46,6 +48,7 @@ impl fmt::Display for Error {
             Error::StateSizeMismatch { expected, actual } => {
                 write!(f, "state has {actual} qubits; the circuit has {expected}")
             }
+            Error::InvalidShots => write!(f, "shots must be at least 1"),
         }
     }
 }

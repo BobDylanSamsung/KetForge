@@ -80,7 +80,7 @@ Work packages: KET-2.1 initial states and probabilities, KET-2.2 sampling.
 
 - Optional initial states with length, finiteness and norm checks, through `circuit.run(initial_state=...)` (KET-2.1).
 - A Python `StateVector` returned by `circuit.run()`, with `amplitudes()`, `probabilities()` and NumPy conversion (KET-2.1).
-- `StateVector.sample(shots, seed=None)` with ChaCha-based sampling (KET-2.2).
+- `StateVector.sample(shots, *, seed=None)` with ChaCha-based sampling (KET-2.2).
 - Count keys with qubit 0 rightmost (KET-2.2).
 
 **Acceptance:** a seed reproduces exact counts; distributions pass statistical checks; asymmetric circuits confirm bit order.

@@ -4,7 +4,7 @@
 
 An educational quantum-circuit state-vector simulator. The simulation core is written in Rust and used through a Python interface. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-The simulator currently supports named single-qubit gates, optional controls, custom 2x2 unitary matrices, controlled gates and SWAP on up to 28 qubits, and returns the final state as a `StateVector`, with probabilities, optionally starting from a custom initial state. Sampling and algorithms follow the plan.
+The simulator currently supports named single-qubit gates, optional controls, custom 2x2 unitary matrices, controlled gates and SWAP on up to 28 qubits, and returns the final state as a `StateVector`, with probabilities and seeded sampling, optionally starting from a custom initial state. Algorithms follow the plan.
 
 ## Setup
 
@@ -34,6 +34,13 @@ state = Circuit(2).h(0).cx(0, 1).run()
 state.probabilities()  # array([0.5, 0. , 0. , 0.5])
 flipped = Circuit(1).x(0).run(initial_state=[0, 1])
 flipped.amplitudes()  # array([1.+0.j, 0.+0.j]): X flips |1> to |0>
+```
+
+`state.sample(shots, *, seed=None)` measures every qubit `shots` times and returns a `dict[str, int]` of bitstring counts with qubit 0 rightmost, in ascending basis-index order. The same integer `seed`, state and KetForge version give identical counts; `seed=None` draws from OS entropy. `shots` must be at least 1 or `ValueError` is raised.
+
+```python
+state = Circuit(2).h(0).cx(0, 1).run()
+state.sample(1000, seed=7)  # {'00': ..., '11': ...}, only the Bell outcomes appear
 ```
 
 Custom single-qubit gates are added with `circuit.add_gate(matrix, target)` (keyword-only `controls` accepted). `matrix` may be any array-like NumPy can convert to `complex128`; it must be 2x2, finite and unitary within `1e-8`. A wrong shape or dimensionality, conversion failure, non-finite entry or non-unitary matrix raises `ValueError` on the call and leaves the circuit unchanged; input is never rescaled. `circuit.swap(target1, target2)` swaps two qubits, built from three CNOT gates.
