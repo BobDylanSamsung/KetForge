@@ -65,6 +65,46 @@ Custom single-qubit gates are added with `circuit.add_gate(matrix, target)` (key
 
 Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range target or control raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line. A duplicate qubit among target and controls raises `ValueError`, as do non-finite angles and invalid custom gate matrices.
 
+## Explaining a circuit
+
+`explain(circuit)` walks through each operation: the call, the gate matrix, the full-system operator as a tensor product (with the dense matrix up to 4 qubits), and the state before and after in ket notation, with qubit 0 rightmost.
+
+```python
+from ketforge import Circuit, explain
+
+print(explain(Circuit(2).h(0).cx(0, 1)))
+```
+
+```text
+Step 1: h(0)
+  H on qubit 0
+
+  gate      H = [[1/√2,  1/√2],
+                 [1/√2, -1/√2]]
+  operator  I ⊗ H
+            [[1/√2,  1/√2,    0,     0],
+             [1/√2, -1/√2,    0,     0],
+             [   0,     0, 1/√2,  1/√2],
+             [   0,     0, 1/√2, -1/√2]]
+  before    |00⟩
+  after     1/√2|00⟩ + 1/√2|01⟩
+
+Step 2: x(1, controls=[0])
+  X on qubit 1, controlled by qubit 0
+
+  gate      X = [[0, 1],
+                 [1, 0]]
+  operator  I ⊗ |0⟩⟨0| + X ⊗ |1⟩⟨1|
+            [[1, 0, 0, 0],
+             [0, 0, 0, 1],
+             [0, 0, 1, 0],
+             [0, 1, 0, 0]]
+  before    1/√2|00⟩ + 1/√2|01⟩
+  after     1/√2|00⟩ + 1/√2|11⟩
+```
+
+`explain(circuit).latex()` gives the same content as LaTeX, and a notebook renders it directly. `explain` accepts `initial_state` like `run`. `circuit.run_steps(initial_state=None)` returns the state before the first operation and after each one as a list of `StateVector`s; it is limited to 12 qubits.
+
 ## Call path
 
 1. `Circuit(n)` and `circuit.h(q)` call into the PyO3 class in `crates/ketforge-py`, which wraps the core `Circuit`. Controlled calls build a core `GateOperation` and use `Circuit::add_gate`. `circuit.add_gate(matrix, ...)` copies the array into a 2x2 `Complex64` matrix, validates it through `Gate::new`, builds a `GateOperation` and appends it with `Circuit::add_gate`. `circuit.swap(a, b)` appends three CNOT operations through core `Circuit::swap`. The core validates each call; core errors become `IndexError` (qubit out of range) or `ValueError` (duplicate qubit, non-finite angle or invalid matrix).

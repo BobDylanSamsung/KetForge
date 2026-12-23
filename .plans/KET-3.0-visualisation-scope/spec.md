@@ -28,7 +28,7 @@ These requirements belong to the Milestone 3 packages; this package records them
 - R6: `ketforge.plot.plot_state(state, ax=None)` shall take a `StateVector` (or any array NumPy converts to `complex128`) and draw probabilities as bars, with phase as a cyclic colour and little-endian basis labels.
 - R6a: `ketforge.plot.plot_counts(counts, ax=None)` shall draw the `dict[str, int]` returned by `StateVector.sample` as bars in ascending key order, labelled with the keys unchanged.
 - R6b: matplotlib is the optional extra `ketforge[plot]`; if it is missing, `ketforge.plot` raises `ImportError` naming the extra.
-- R7: Formatting shall show 0, ±1, ±i, ±1/√2 and π-fractions of angles exactly; any other value is rounded to a `decimals` argument.
+- R7: Formatting shall show 0, ±1, ±i, ±1/2, ±1/√2, ±√3/2 and π-fractions of angles exactly; any other value is rounded to a `decimals` argument.
 
 ## Decisions
 

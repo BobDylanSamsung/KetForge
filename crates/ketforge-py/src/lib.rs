@@ -40,6 +40,15 @@ fn extract_state(amplitudes: &Bound<'_, PyAny>) -> PyResult<ketforge_core::State
     ketforge_core::StateVector::from_amplitudes(array.as_array().to_vec()).map_err(to_py_err)
 }
 
+/// Resolves an `initial_state` argument: an existing `StateVector` is cloned, anything else
+/// is validated as amplitudes.
+fn initial_state_from(value: &Bound<'_, PyAny>) -> PyResult<ketforge_core::StateVector> {
+    match value.cast::<StateVector>() {
+        Ok(existing) => Ok(existing.get().inner.clone()),
+        Err(_) => extract_state(value),
+    }
+}
+
 /// Converts a Python target; negative indices are out of range, not from the end.
 fn target_index(target: isize) -> usize {
     usize::try_from(target).unwrap_or(usize::MAX)
@@ -373,15 +382,33 @@ macro_rules! circuit_methods {
                 let inner = match initial_state {
                     None => py.detach(|| circuit.run()),
                     Some(initial) => {
-                        let mut state = match initial.cast::<StateVector>() {
-                            Ok(existing) => existing.get().inner.clone(),
-                            Err(_) => extract_state(initial)?,
-                        };
+                        let mut state = initial_state_from(initial)?;
                         py.detach(|| circuit.run_on(&mut state)).map_err(to_py_err)?;
                         state
                     }
                 };
                 Ok(StateVector { inner })
+            }
+
+            #[pyo3(signature = (*, initial_state = None))]
+            fn run_steps(
+                &self,
+                py: Python<'_>,
+                initial_state: Option<&Bound<'_, PyAny>>,
+            ) -> PyResult<Vec<StateVector>> {
+                let circuit = &self.inner;
+                let steps = match initial_state {
+                    None => py.detach(|| circuit.run_steps()),
+                    Some(initial) => {
+                        let state = initial_state_from(initial)?;
+                        py.detach(|| circuit.run_steps_from(&state))
+                    }
+                };
+                Ok(steps
+                    .map_err(to_py_err)?
+                    .into_iter()
+                    .map(|inner| StateVector { inner })
+                    .collect())
             }
         }
     };

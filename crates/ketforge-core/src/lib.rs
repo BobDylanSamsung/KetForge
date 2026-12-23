@@ -12,7 +12,7 @@ pub use circuit::Circuit;
 pub use error::Error;
 pub use gate::{Gate, GateKind};
 pub use gate_operation::GateOperation;
-pub use limits::MAX_QUBITS;
+pub use limits::{MAX_QUBITS, MAX_STEP_QUBITS};
 pub use matrix::UnitaryMatrix;
 pub use num_complex::Complex64;
 pub use state_vector::StateVector;

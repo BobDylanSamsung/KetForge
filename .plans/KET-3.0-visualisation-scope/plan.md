@@ -72,7 +72,7 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
   - **Gotchas:** qubit 0 is the top wire (`ARCHITECTURE.md` §4.10). Use `circuit.operations` only; `op.matrix` is read only for custom gates (labels and legend).
   - **Done when:** `just check` passes and `uv run python examples/bell.py` shows the diagram.
 
-- [ ] S3: Step states and mathematical explanation (KET-3.3). Satisfies R3, R4, R5, R7.
+- [x] S3: Step states and mathematical explanation (KET-3.3). Satisfies R3, R4, R5, R7.
   - **Tests (first):**
     - `crates/ketforge-core/tests/steps.rs` (new):
       - `run_steps_trace_the_bell_circuit`: `h(0).cx(0, 1)` gives three states `|00⟩`, `(|00⟩+|01⟩)/√2`, `(|00⟩+|11⟩)/√2`. Catches off-by-one and cloning before vs after the gate.

@@ -14,3 +14,11 @@
 - There is no public `draw` function. `ketforge.Circuit` is a Python subclass of the native class whose `__str__` calls `draw.render`, so the native module never imports Python code (spec D4, `DEC-010` D4).
 - Custom gates are labelled `U1`, `U2` … with a legend (spec R2); `format_complex` and `matrix_text` moved from S3 to S2.
 - Follow-ups: `BL-013` (named custom gates), `BL-014` (`explain` and `plot` as methods).
+
+## 2026-12-24: S3 deviations
+
+- Each step starts with the call that recreates it (`x(1, controls=[0])`), then an English description line, then the gate matrix and operator as multi-line blocks; the plan listed only matrices and kets.
+- `Step` gains `label` and `operator` (`None` above `MAX_OPERATOR_QUBITS`). `factored_form` takes an optional `label` so custom gates keep the same `U1`, `U2` … names in every step; `draw.gate_label` is now public for this.
+- `_format.py` gains `format_ket`, `matrix_block`, `matrix_latex` and `latex` (text-to-LaTeX conversion), instead of a LaTeX flag on `factored_form`.
+- The random-circuit builders moved from `tests/test_random_circuits.py` to `tests/common.py` so `test_explain.py` does not import across test modules.
+- `check_step_qubits` in `limits.rs` is shared by `run_steps` and `run_steps_from`; the limit is checked before the zero state is allocated.

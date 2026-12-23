@@ -1,6 +1,6 @@
 """Bell state from a Hadamard and a CNOT."""
 
-from ketforge import Circuit, StateVector
+from ketforge import Circuit, StateVector, explain
 
 
 def show(state: StateVector) -> None:
@@ -16,3 +16,5 @@ print(circuit)
 print()
 print("Bell state (qubit 0 is the rightmost bit):")
 show(circuit.run())
+print()
+print(explain(circuit))

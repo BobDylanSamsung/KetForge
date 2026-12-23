@@ -97,17 +97,22 @@ def render(circuit: Circuit) -> str:
     return text
 
 
-def _target_label(
-    operation: Operation, legend: list[tuple[str, npt.NDArray[np.complex128]]]
-) -> str:
+def gate_label(operation: Operation, legend: list[tuple[str, npt.NDArray[np.complex128]]]) -> str:
+    """Names the gate (`H`, `Rx(π/2)`, `U1`); custom matrices are added to `legend`."""
     match operation.name:
         case "custom":
             return _custom_label(operation.matrix, legend)
-        case "x" if operation.controls:
-            return "⊕"
         case name:
             parameters = ",".join(format_angle(theta) for theta in operation.params)
             return _GATE_LABELS[name] + (f"({parameters})" if parameters else "")
+
+
+def _target_label(
+    operation: Operation, legend: list[tuple[str, npt.NDArray[np.complex128]]]
+) -> str:
+    if operation.name == "x" and operation.controls:
+        return "⊕"
+    return gate_label(operation, legend)
 
 
 def _custom_label(
