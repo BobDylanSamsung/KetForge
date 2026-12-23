@@ -6,7 +6,9 @@ license.workspace = true
 
 [dependencies]
 num-complex = "0.4"
+rand_core = "0.10"
 
 [dev-dependencies]
+rand_chacha = "0.10"
 rstest = "0.29.1"
 rstest_reuse = "0.7.2"
