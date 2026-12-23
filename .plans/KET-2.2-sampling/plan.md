@@ -19,7 +19,7 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
   - Return `InvalidShots` early when `shots == 0`. Build prefix sums in place over `probabilities()`. Per shot, `partition_point` and `*counts.entry(i).or_default() += 1`.
   - **Done when:** `just rust` passes.
 
-- [ ] S3 (RED, Python): Stub and tests. Satisfies R3.
+- [x] S3 (RED, Python): Stub and tests. Satisfies R3.
   - **Files:**
     - `crates/ketforge-py/Cargo.toml`: add `rand_chacha` 0.10, and `getrandom` 0.4 with `sys_rng`.
     - `src/lib.rs`: on `StateVector`, stub `#[pyo3(signature = (shots, *, seed = None))] fn sample(&self, py, shots: isize, seed: Option<u64>) -> PyResult<BTreeMap<String, usize>>` (`todo!()`).
