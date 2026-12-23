@@ -74,7 +74,17 @@ ax = plot_circuit(Circuit(2).h(0).cx(0, 1))
 ax.figure.savefig("bell.svg")
 ```
 
-`plot_state(state)` draws a `StateVector` (or any array of amplitudes) as bars: height is the probability, colour is the phase (a cyclic colormap, with a colourbar), and labels are little-endian bitstrings. `plot_counts(counts)` draws the dictionary from `state.sample(...)` in ascending key order. All three take an optional `ax` and return it. `examples/bell.py` draws the circuit, the state and the counts of a Bell pair.
+The same figure is one method away on any circuit: `circuit.plot_circuit()`. For the state after the circuit, `circuit.plot_state(initial_state=None)` draws the output bars and `circuit.plot_sample(shots, seed=None)` draws sampled counts. `circuit.explain()` is `explain(circuit)`. The module functions stay available.
+
+`circuit.plot(...)` draws everything in one figure: the circuit on top, then the output state (with the input state beside it when you pass `initial_state`), then counts when you pass `shots`, and the explanation text at the bottom when you pass `explain=True`.
+
+```python
+Circuit(2).h(0).cx(0, 1).plot(initial_state=[0, 1, 0, 0], shots=1000, seed=7, explain=True)
+```
+
+Starting from `|01⟩` the Bell circuit gives `(|00⟩ − |11⟩)/√2`; the input panel and the dark `11` bar (phase π) show what a probability-only plot would hide. `seed` needs `shots`.
+
+`plot_state(state)` draws a `StateVector` (or any array of amplitudes) as bars: height is the probability, colour is the phase (a cyclic colormap, with a colourbar), and labels are little-endian bitstrings. `plot_counts(counts)` draws the dictionary from `state.sample(...)` in ascending key order. All three take an optional `ax` and return it. `examples/bell.py` draws the circuit, the state and the counts of a Bell pair; each example writes its figures to `out/`.
 
 ## Explaining a circuit
 
@@ -138,6 +148,7 @@ crates/ketforge-core/   Rust simulation core (no Python dependency)
 crates/ketforge-py/     PyO3 bindings that expose the core to Python
 python/ketforge/        Python package, type stubs and user-facing API
 tests/                  Python tests: analytical and Qiskit references
+examples/               runnable scripts; figures are written to out/
 docs/                   architecture, implementation plan and layer guide
 justfile                one-command setup, checks and fixes
 ```

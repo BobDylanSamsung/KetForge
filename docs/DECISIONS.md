@@ -85,3 +85,13 @@ Milestone 3 adds diagrams, step-by-step explanations and plots without a second 
 ## DEC-011: Draw and Circuit import direction (2026-12-24)
 
 - D1: `draw.py` imports `Circuit` only for annotations, under `TYPE_CHECKING` with `from __future__ import annotations`, so `circuit.py` imports `render` at module top. This removes the `circuit` <-> `draw` import cycle that previously forced a function-local import in `Circuit.__str__`. `DEC-010` D4 is unchanged.
+
+## DEC-012: Circuit methods and the combined figure (2026-12-24, KET-3.6)
+
+Details in `.plans/KET-3.0-visualisation-scope/spec.md` (R8 to R15, D10 to D14). Supersedes `DEC-010` D4 and D8 on "module functions over `Circuit` methods"; the obstacle they gave (a PyO3 class calling back into Python) was removed by the Python `Circuit` subclass.
+
+- D1: `ketforge.Circuit` gains `explain`, `plot_circuit`, `plot_state`, `plot_sample` and `plot`, which delegate to the module functions (`ketforge.explain`, `plot.plot_circuit`, `plot_state`, `plot_counts`, `plot_run`). The functions stay public: `plot_state` and `plot_counts` take a state or counts, not a circuit.
+- D2: The figure method is `plot_circuit`, not `draw`; `str(circuit)` remains the text diagram.
+- D3: `plot.plot_run(circuit, *, initial_state=None, shots=None, seed=None, explain=False) -> Figure` draws the circuit, the output state (with an input state beside it when `initial_state` is given), counts when `shots` is given and the explanation text when `explain` is true, with one shared phase colourbar.
+- D4: `seed` without `shots` raises `ValueError` rather than being ignored.
+- D5: The plot methods import `ketforge.plot` inside the method body, so `import ketforge` and `Circuit.explain` do not import matplotlib.

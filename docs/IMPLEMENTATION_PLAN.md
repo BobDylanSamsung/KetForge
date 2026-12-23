@@ -88,7 +88,7 @@ Work packages: KET-2.1 initial states and probabilities, KET-2.2 sampling.
 
 ## 6. Milestone 3 — Visualisation
 
-Work packages KET-3.1 to KET-3.5 (`.plans/KET-3.0-visualisation-scope/`). Design in `ARCHITECTURE.md` §4.10 and `DEC-010`.
+Work packages KET-3.1 to KET-3.6 (`.plans/KET-3.0-visualisation-scope/`). Design in `ARCHITECTURE.md` §4.10, `DEC-010` and `DEC-012`.
 
 | Package | Scope | Acceptance |
 |---|---|---|
@@ -97,10 +97,11 @@ Work packages KET-3.1 to KET-3.5 (`.plans/KET-3.0-visualisation-scope/`). Design
 | KET-3.3 Explain | `circuit.run_steps(*, initial_state=None)` in the core; `ketforge.explain(circuit)` with matrices, tensor products and kets as text or LaTeX | Each step's operator maps its state to the next within `1e-12` |
 | KET-3.4 Circuit figure | `ketforge.plot.plot_circuit` (optional `ketforge[plot]` extra) | Figure matches the layout; saves as SVG |
 | KET-3.5 State and counts plots | `ketforge.plot.plot_state` and `plot_counts` | Bars are probabilities, colour is phase, labels are little-endian; counts are plotted in key order |
+| KET-3.6 Circuit methods and combined figure | `Circuit.explain`, `plot_circuit`, `plot_state`, `plot_sample` and `plot` (one figure: circuit, input and output states, counts, explanation) | The input panel appears only for an `initial_state`; the explanation panel is exactly `str(explain(circuit))`; `import ketforge` does not load matplotlib |
 
-Order: KET-3.1 first; then KET-3.2 before KET-3.4, and KET-3.3 in parallel; KET-3.5 at any point.
+Order: KET-3.1 first; then KET-3.2 before KET-3.4, and KET-3.3 in parallel; KET-3.5 at any point; KET-3.6 last, because it combines the others.
 
-**Acceptance:** a Bell circuit can be drawn as text and SVG, explained step by step and plotted from one example script, and the explanation operators agree with the simulator.
+**Acceptance:** a Bell circuit can be drawn as text and SVG, explained step by step and plotted from one example script, combined in one figure with `circuit.plot(...)`, and the explanation operators agree with the simulator.
 
 ## 7. Milestone 4 — First release
 

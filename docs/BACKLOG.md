@@ -11,7 +11,6 @@ Deferred work, grouped by the milestone that triggers it. Every entry needs an I
 - **BL-011: Interactive or animated state evolution.** Trigger: tutorial feedback asks for it. Step through `run_steps()` with widgets or animation.
 
 - **BL-013: Named custom gates.** Trigger: users want diagrams and explanations to show their own gate names. `add_gate(matrix, target, label=None)` stores the label on the custom kind and exposes `Operation.label`; `draw` uses it instead of `U1`, `U2` and the legend. Alternative: label by Euler angles, `U(θ, φ, λ)`, which drops global phase (`DEC-010`).
-- **BL-014: `explain` and `plot` as `Circuit` methods.** Trigger: S3 and S4 exist and the call sites read awkwardly. Decide whether `circuit.explain()` and `circuit.plot()` should replace or sit beside the module functions; the Python `Circuit` subclass makes either cheap.
 
 ## Unscheduled
 

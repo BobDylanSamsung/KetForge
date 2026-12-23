@@ -133,14 +133,14 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
   - **Python:** `plot.py` adds:
     - `plot_state(state: StateVector | npt.ArrayLike, ax=None) -> Axes`: `np.asarray(state, dtype=complex128)` (uses `StateVector.__array__`), cyclic colormap `twilight`, phase in `[0, 2π)` normalised to `[0, 1)`, a colorbar labelled "phase". Qubit count is `log2(len)`.
     - `plot_counts(counts: Mapping[str, int], ax=None) -> Axes`: bars in `sorted(counts)` order. Keys are already zero-padded binary, so string order is index order.
-  - **Example:** `examples/visualise_bell.py` prints `draw` and `explain`, then saves `plot_circuit` as SVG, `plot_state(circuit.run())` as PNG and `plot_counts(circuit.run().sample(1000, seed=7))` as PNG to the working directory.
+  - **Example:** `examples/bell.py` (no separate `visualise_bell.py`, see `log.md`) prints the diagram and explanation, then saves `plot_circuit` as SVG and `plot_state` and `plot_counts` as PNG to `out/`.
   - **Docs:**
     - README links to the example.
     - `docs/LAYERS.md`: the current-support line includes visualisation.
     - Close-out: move any remaining follow-ups to `docs/BACKLOG.md`.
-  - **Done when:** `just check` passes and `uv run python examples/visualise_bell.py` produces all three files.
+  - **Done when:** `just check` passes and `uv run python examples/bell.py` produces the figures in `out/`.
 
-- [ ] S6: Circuit methods and master plot (KET-3.6). Satisfies R8 to R15. Tests first; phase A (methods), then phase B (master plot).
+- [x] S6: Circuit methods and master plot (KET-3.6). Satisfies R8 to R15. Tests first; phase A (methods), then phase B (master plot).
   - **Tests (first):**
     - New `tests/test_circuit_methods.py`, with compiling stubs:
       - `test_explain_method_passes_initial_state`: `Circuit(2).h(0).cx(0, 1).explain(initial_state=[0, 1, 0, 0])`, first step `before` is `|01⟩`. Catches dropped `initial_state` (R8).

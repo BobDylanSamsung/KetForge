@@ -41,3 +41,12 @@
 ## 2026-12-24: KET-3.6 added
 
 - Added S6 (R8 to R15, D10 to D14) after the Milestone 3 packages: `Circuit` methods and one combined figure. Supersedes D4 and D8 on "functions over methods" and closes `BL-014`.
+
+## 2026-12-24: S6 deviations and close-out of KET-3.0
+
+- The decision record is `DEC-012` (not `DEC-011`, which is the draw/circuit import direction).
+- `plot_state` rotates x labels from 3 qubits up, because 3-bit labels overlapped; `tests/conftest.py` closes figures after each test.
+- `examples/ghz.py` and `examples/hadamard.py` also write a combined `plot(explain=True)` figure from a different starting state each (`|101>`; `(|000> + i|111>)/√2`). Every example writes to `out/` (ignored by git), and `bell.py` no longer takes an output path.
+- `plot_run` layout (overlap, shared colourbar, tall explanation panels) is checked by rendering only; tests find panels by title.
+- Follow-ups: `BL-007` to `BL-011` and `BL-013` stay open; `BL-014` is closed by `DEC-012`. The root `bell.svg` committed earlier is a stray generated file and can be removed.
+- All steps S1 to S6 are done; Milestone 3 acceptance holds (Bell circuit as text and SVG, explained, plotted from `examples/bell.py`, operators agree with the simulator).
