@@ -31,12 +31,12 @@ Requirements and decisions are in `spec.md`. Test-first in every step: write the
     - `test_sample_rejects_non_positive_shots`, parameterised over `[0, -1]`, raises `ValueError`. 0 checks the core error mapping; −1 checks the negative-to-0 route rather than `OverflowError`.
   - **Done when:** `just python` builds, the new tests fail, existing ones pass, and ruff and mypy are clean.
 
-- [ ] S4 (GREEN, Python): Implement the binding (D1, D4, D5). Satisfies R3.
+- [x] S4 (GREEN, Python): Implement the binding (D1, D4, D5). Satisfies R3.
   - `usize::try_from(shots).unwrap_or(0)`, then build the RNG, call `self.inner.sample` in `py.detach`, map errors with `to_py_err`, and format keys with `{i:0width$b}`, where `width = n_qubits`.
   - Pin the golden counts in the test, showing them to the user first.
   - **Done when:** `just check` passes.
 
-- [ ] S5 (docs): Satisfies R4.
+- [x] S5 (docs): Satisfies R4.
   - `docs/DECISIONS.md`: `DEC-009` summarising D1 to D6.
   - `ARCHITECTURE.md` §4.4, §4.7 and §5: `sample(shots, *, seed=None)`; the core takes an RNG and the bindings seed ChaCha8.
   - `LAYERS.md`: the bindings own seeding; drop "sampling is not yet implemented".

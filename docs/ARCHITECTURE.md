@@ -83,7 +83,7 @@ struct StateVector {
 - `Circuit` lives in `ketforge-core`, which owns validation and execution; the PyO3 `Circuit` only wraps it (`DEC-002`). There is one circuit representation and no serialisation layer.
 - Python gate methods accept keyword-only `controls` (`Sequence[int] | None`; empty or `None` means uncontrolled) and return `self` for chaining. `cx`, `cz`, `cp` and `ccx` are thin wrappers over controlled operations, and `swap` over three CNOTs. Bindings convert qubit arguments and array-like gate matrices and build `GateOperation`s through core constructors; all validation stays in the core.
 - `circuit.run(*, initial_state=None)` is the one execution method on `Circuit` and returns a `StateVector` (`DEC-006`, `DEC-008`). `initial_state` is a `StateVector` or any array-like of complex amplitudes and is never modified. There is no simulator object until there is configuration for it to hold; `Circuit` stays stateless and holds no run results.
-- `ketforge.StateVector` is an immutable PyO3 wrapper over the core type. `StateVector(amplitudes)` and `StateVector.zero(n)` build one, `n_qubits` is a property, and `amplitudes()` and `probabilities()` return NumPy copies. It implements `__array__`, so NumPy functions accept it directly, plus `__len__` and a truncated `__repr__`. Read-outs, including `sample` in KET-2.2, are methods on the state, so one run feeds many read-outs.
+- `ketforge.StateVector` is an immutable PyO3 wrapper over the core type. `StateVector(amplitudes)` and `StateVector.zero(n)` build one, `n_qubits` is a property, and `amplitudes()` and `probabilities()` return NumPy copies. It implements `__array__`, so NumPy functions accept it directly, plus `__len__` and a truncated `__repr__`. `sample(shots, *, seed=None)` returns counts as a `dict[str, int]`. Read-outs are methods on the state, so one run feeds many read-outs.
 - A whole circuit runs in one call; Python never calls Rust per amplitude or per gate during execution.
 - `run` returns a `StateVector`, its read-outs return NumPy arrays, counts are a plain `dict[str, int]`, and errors are Python exceptions.
 - Release the GIL during execution.
@@ -108,6 +108,7 @@ struct StateVector {
 ### 4.7 Measurement
 
 - Rust owns probabilities and sampling. Python receives counts.
+- The core `StateVector::sample` takes a caller-supplied RNG, so it stays RNG-agnostic; the bindings own seeding and build a `ChaCha8Rng` from `seed` or from OS entropy (`DEC-009`).
 - Support **final measurement of all qubits only** at first.
 - Count keys put **qubit 0 rightmost**, as Qiskit does.
 - Use a named, portable generator (ChaCha) rather than `StdRng`, whose algorithm may change between `rand` versions. The same seed and KetForge version must reproduce the same counts.
@@ -136,7 +137,7 @@ docs/
 
 **State vector:** Python builds a `Circuit` → `circuit.run()` makes one call into Rust → the core applies each gate to the zero state, or to a validated `initial_state` → a `StateVector` is returned, and `amplitudes()` or `probabilities()` copies the result into a NumPy array.
 
-**Sampling:** Python calls `circuit.run()` once → it calls `state.sample(shots, seed=None)` on the returned `StateVector` → the core samples the final probabilities → a dictionary of counts is returned.
+**Sampling:** Python calls `circuit.run()` once → it calls `state.sample(shots, seed=seed)` on the returned `StateVector` → the bindings build a seeded RNG → the core samples the final probabilities → a dictionary of counts is returned.
 
 ## 6. Invariants
 
