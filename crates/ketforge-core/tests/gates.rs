@@ -1,4 +1,6 @@
-use ketforge_core::{Circuit, Complex64, Error, Gate};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+
+use ketforge_core::{Circuit, Complex64, Error, Gate, GateKind, UnitaryMatrix};
 use rstest::rstest;
 
 mod common;
@@ -62,7 +64,7 @@ fn gate_new_accepts_a_matrix_unitary_within_tolerance() {
 fn gate_new_accepts_unitary_matrices(#[case] matrix: [[Complex64; 2]; 2], #[case] expected: Gate) {
     let gate = Gate::new(matrix).unwrap();
 
-    assert_eq!(gate, expected);
+    assert_eq!(gate.matrix(), expected.matrix());
 }
 
 #[rstest]
@@ -164,4 +166,91 @@ fn non_finite_angle_is_rejected(#[case] gate: RotationGate) {
     let result = gate(&mut circuit, 0, f64::NAN);
 
     assert_eq!(result.unwrap_err(), Error::NonFiniteValue);
+}
+
+fn x_matrix() -> [[Complex64; 2]; 2] {
+    [
+        [Complex64::ZERO, Complex64::ONE],
+        [Complex64::ONE, Complex64::ZERO],
+    ]
+}
+
+/// A unitary whose largest entry differs from X's by about `delta`.
+fn near_x_matrix(delta: f64) -> [[Complex64; 2]; 2] {
+    let (sin, cos) = delta.sin_cos();
+    [
+        [Complex64::new(sin, 0.0), Complex64::new(cos, 0.0)],
+        [Complex64::new(cos, 0.0), Complex64::new(-sin, 0.0)],
+    ]
+}
+
+fn unnamed_matrix() -> [[Complex64; 2]; 2] {
+    let (sin, cos) = ANGLE.sin_cos();
+    [
+        [Complex64::new(cos, 0.0), Complex64::new(-sin, 0.0)],
+        [Complex64::new(sin, 0.0), Complex64::new(cos, 0.0)],
+    ]
+}
+
+#[rstest]
+#[case::h(Gate::hadamard(), GateKind::H)]
+#[case::x(Gate::x(), GateKind::X)]
+#[case::y(Gate::y(), GateKind::Y)]
+#[case::z(Gate::z(), GateKind::Z)]
+#[case::s(Gate::s(), GateKind::S)]
+#[case::t(Gate::t(), GateKind::T)]
+#[case::phase(Gate::phase(ANGLE).unwrap(), GateKind::Phase(ANGLE))]
+#[case::phase_at_s(Gate::phase(FRAC_PI_2).unwrap(), GateKind::S)]
+#[case::phase_at_t(Gate::phase(FRAC_PI_4).unwrap(), GateKind::T)]
+#[case::rx(Gate::rx(ANGLE).unwrap(), GateKind::Rx(ANGLE))]
+#[case::ry(Gate::ry(ANGLE).unwrap(), GateKind::Ry(ANGLE))]
+#[case::rz(Gate::rz(ANGLE).unwrap(), GateKind::Rz(ANGLE))]
+fn named_constructors_report_their_kind(#[case] gate: Gate, #[case] expected: GateKind) {
+    assert_eq!(gate.kind(), &expected);
+}
+
+#[rstest]
+#[case::equal_to_x(x_matrix(), GateKind::X)]
+#[case::within_tolerance_of_x(near_x_matrix(1e-10), GateKind::X)]
+#[case::outside_tolerance_of_x(
+    near_x_matrix(1e-6),
+    GateKind::Custom(UnitaryMatrix::new(near_x_matrix(1e-6)).unwrap())
+)]
+#[case::unnamed(
+    unnamed_matrix(),
+    GateKind::Custom(UnitaryMatrix::new(unnamed_matrix()).unwrap())
+)]
+fn gate_new_reports_a_named_kind_only_when_the_matrix_matches_one(
+    #[case] matrix: [[Complex64; 2]; 2],
+    #[case] expected: GateKind,
+) {
+    let gate = Gate::new(matrix).unwrap();
+
+    assert_eq!(gate.kind(), &expected);
+}
+
+#[test]
+fn gates_with_equal_matrices_are_equal_whatever_their_kind() {
+    let identity_rx = Gate::rx(0.0).unwrap();
+    let identity_ry = Gate::ry(0.0).unwrap();
+
+    assert_ne!(identity_rx.kind(), identity_ry.kind());
+    assert_eq!(identity_rx, identity_ry);
+}
+
+#[test]
+fn gates_with_different_matrices_are_not_equal() {
+    assert_ne!(Gate::hadamard(), Gate::x());
+}
+
+#[rstest]
+#[case::within_tolerance(1e-10, true)]
+#[case::outside_tolerance(1e-6, false)]
+fn gates_are_approximately_equal_within_the_input_tolerance(
+    #[case] delta: f64,
+    #[case] equal: bool,
+) {
+    let near_x = Gate::new(near_x_matrix(delta)).unwrap();
+
+    assert_eq!(near_x.approx_eq(&Gate::x()), equal);
 }

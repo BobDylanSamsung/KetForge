@@ -38,9 +38,9 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
 
 ## Steps
 
-- [ ] S1: Circuit introspection: gate kinds and read-only operations (KET-3.1). Satisfies R1.
+- [x] S1: Circuit introspection: gate kinds and read-only operations (KET-3.1). Satisfies R1.
   - **Tests (first):**
-    - `crates/ketforge-core/tests/introspection.rs` (new):
+    - `crates/ketforge-core/tests/gates.rs` (gate kind and equality) and `operations.rs` (new; circuit operations):
       - `gate_kind_identifies_named_and_custom_gates`: rstest, one case per constructor (`hadamard` → `H`, …, `s` → `S`, `phase(0.3)` → `Phase(0.3)`, `rx`/`ry`/`rz` keep θ, `Gate::new(x_matrix)` → `Custom`). Catches a wrong variant or a lost θ.
       - `named_gates_are_not_equal_to_matching_matrices`: `Gate::s() != Gate::phase(FRAC_PI_2).unwrap()` and `Gate::new(x_matrix) != Gate::x()`. Pins the structural equality in spec D1.
       - Existing matrix-value tests in `tests/gates.rs` and `tests/kernel.rs` already cover every `matrix()` arm; they must stay green unchanged except for the equality test below.

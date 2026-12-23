@@ -25,6 +25,10 @@ impl Circuit {
         self.n_qubits
     }
 
+    pub fn operations(&self) -> &[GateOperation] {
+        &self.ops
+    }
+
     /// Appends a Hadamard on `target`, leaving the circuit unchanged on error.
     pub fn h(&mut self, target: usize) -> Result<(), Error> {
         self.add_gate(GateOperation::new(self.n_qubits, Gate::hadamard(), target)?)

@@ -10,7 +10,7 @@ mod state_vector;
 
 pub use circuit::Circuit;
 pub use error::Error;
-pub use gate::Gate;
+pub use gate::{Gate, GateKind};
 pub use gate_operation::GateOperation;
 pub use limits::MAX_QUBITS;
 pub use matrix::UnitaryMatrix;

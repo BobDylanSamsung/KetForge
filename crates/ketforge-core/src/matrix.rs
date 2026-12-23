@@ -4,7 +4,7 @@ use crate::error::Error;
 use crate::limits::INPUT_TOLERANCE;
 
 /// A square matrix that passed finiteness and unitarity checks.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct UnitaryMatrix<const N: usize>([[Complex64; N]; N]);
 
 impl<const N: usize> UnitaryMatrix<N> {
@@ -22,6 +22,15 @@ impl<const N: usize> UnitaryMatrix<N> {
 
     pub(crate) fn new_unchecked(matrix: [[Complex64; N]; N]) -> Self {
         Self(matrix)
+    }
+
+    /// Whether every entry differs from `other`'s by at most the input tolerance.
+    pub fn approx_eq(&self, other: &Self) -> bool {
+        self.0
+            .as_flattened()
+            .iter()
+            .zip(other.0.as_flattened())
+            .all(|(a, b)| (a - b).norm() <= INPUT_TOLERANCE)
     }
 
     pub fn get(&self, row: usize, col: usize) -> Complex64 {

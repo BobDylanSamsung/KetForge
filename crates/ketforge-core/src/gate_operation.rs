@@ -29,6 +29,18 @@ impl GateOperation {
         Ok(Self::build(gate, target, controls.to_vec()))
     }
 
+    pub fn gate(&self) -> &Gate {
+        &self.gate
+    }
+
+    pub fn target(&self) -> usize {
+        self.target
+    }
+
+    pub fn controls(&self) -> &[usize] {
+        &self.controls
+    }
+
     /// Applies the gate to `state`, leaving the state unchanged on error.
     pub fn apply(&self, state: &mut StateVector) -> Result<(), Error> {
         self.validate_for(state.n_qubits())?;

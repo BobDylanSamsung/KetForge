@@ -27,6 +27,8 @@ circuit.run().amplitudes()  # array([0.70710678+0.j, 0.70710678+0.j]), dtype com
 
 Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, theta)`, `rx(target, theta)`, `ry(target, theta)` and `rz(target, theta)` take a target and an angle. Every gate method accepts keyword-only `controls` (a sequence of qubit indices; empty or `None` means none), for example `circuit.x(1, controls=[0])`. Controlled wrappers are `cx(control, target)`, `cz(control, target)`, `cp(control, target, theta)` and `ccx(control1, control2, target)`. Every gate method returns the circuit, so calls chain: `circuit.h(0).x(1)`. `circuit.run()` runs the circuit and returns a `StateVector`; `.amplitudes()` or `np.asarray(...)` gives the `complex128` NumPy array.
 
+`circuit.n_qubits` is the qubit count. `circuit.operations` lists the recorded gates as read-only `Operation` objects with `name` (the `Circuit` method that rebuilds it, or `"custom"`), `params`, `target`, `controls` and `matrix`; `cx`, `cz`, `cp` and `ccx` appear as `x`, `z` and `phase` with controls, and `swap` as three `x` operations.
+
 `circuit.run(initial_state=None)` returns a `StateVector`. `initial_state` may be a `StateVector` or any array-like of complex amplitudes that is normalised within `1e-8`; it is validated, never rescaled and never modified, and a wrong length, qubit count or norm raises `ValueError`. A `StateVector` offers `n_qubits`, `amplitudes()` and `probabilities()` (NumPy copies), and works directly with NumPy functions such as `np.abs(state)`. You can also build one with `StateVector(amplitudes)` or `StateVector.zero(n_qubits)`.
 
 ```python
