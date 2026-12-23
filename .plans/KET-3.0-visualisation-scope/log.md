@@ -31,3 +31,13 @@
 - `tests/conftest.py` selects the Agg backend; matplotlib is in both the `plot` extra and the dev group.
 - The legend test uses a quarter-turn matrix: `add_gate` with `[[0, 1], [1, 0]]` is recognised as the named `X` and gets no `U1` label.
 - `examples/bell.py` now draws the circuit figure and takes an optional output path, so it needs `ketforge[plot]`; `BL-014` (`explain` and `plot` as `Circuit` methods) is still open.
+
+## 2026-12-24: S5 deviations
+
+- State bars have a thin black edge because phase 0 is almost white in `twilight`.
+- `plot_state` raises `ValueError` for a length that is not a power of two of at least 2; this check was not in the spec.
+- The plan's separate `examples/visualise_bell.py` is folded into `examples/bell.py`, which writes the circuit SVG and the state and counts PNGs to an optional output directory.
+
+## 2026-12-24: KET-3.6 added
+
+- Added S6 (R8 to R15, D10 to D14) after the Milestone 3 packages: `Circuit` methods and one combined figure. Supersedes D4 and D8 on "functions over methods" and closes `BL-014`.

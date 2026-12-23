@@ -1,6 +1,6 @@
 # KET-3.0 plan
 
-Requirements and decisions are in `spec.md`. Each step is one Milestone 3 work package (S1 = KET-3.1 … S5 = KET-3.5). Tests are the first phase of every step: write them with compiling stubs, show them failing, get them reviewed, then implement. Do not edit tests to make them pass.
+Requirements and decisions are in `spec.md`. Each step is one Milestone 3 work package (S1 = KET-3.1 … S6 = KET-3.6). Tests are the first phase of every step: write them with compiling stubs, show them failing, get them reviewed, then implement. Do not edit tests to make them pass.
 
 ## Supporting docs
 
@@ -124,7 +124,7 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
   - **Gotchas:** run `uv sync` after editing `pyproject.toml`. matplotlib ships type hints, so mypy strict should not need ignores.
   - **Done when:** `just check` passes.
 
-- [ ] S5: State and counts plots and Milestone 3 example (KET-3.5). Satisfies R6, R6a and the Milestone 3 acceptance.
+- [x] S5: State and counts plots and Milestone 3 example (KET-3.5). Satisfies R6, R6a and the Milestone 3 acceptance.
   - **Tests (first):** in `tests/test_plot.py`:
     - `test_plot_state_bar_heights_are_probabilities`: `Circuit(2).h(0).ry(1, 1.0)`; heights equal `|a|²`.
     - `test_plot_state_colours_bars_by_phase`: `Circuit(1).h(0).s(0)`; bar 1's colour equals `cmap(0.25)` and differs from bar 0's.
@@ -139,3 +139,32 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
     - `docs/LAYERS.md`: the current-support line includes visualisation.
     - Close-out: move any remaining follow-ups to `docs/BACKLOG.md`.
   - **Done when:** `just check` passes and `uv run python examples/visualise_bell.py` produces all three files.
+
+- [ ] S6: Circuit methods and master plot (KET-3.6). Satisfies R8 to R15. Tests first; phase A (methods), then phase B (master plot).
+  - **Tests (first):**
+    - New `tests/test_circuit_methods.py`, with compiling stubs:
+      - `test_explain_method_passes_initial_state`: `Circuit(2).h(0).cx(0, 1).explain(initial_state=[0, 1, 0, 0])`, first step `before` is `|01⟩`. Catches dropped `initial_state` (R8).
+      - `test_plot_circuit_method_draws_the_circuit`: `Circuit(1).h(0).plot_circuit()` labels `["H"]` (R9).
+      - `test_plot_state_method_plots_the_output_state`: from `initial_state=[0, 1, 0, 0]`, bar heights equal `|run(...).amplitudes|²`. Catches plotting the input or ignoring it (R10).
+      - `test_plot_sample_method_is_seeded`: same seed gives equal heights; heights sum to `shots`. Catches an unwired seed (R11).
+      - `test_import_and_explain_do_not_load_matplotlib`: subprocess `python -I -c` imports `ketforge`, calls `Circuit(1).h(0).explain()`, asserts `"matplotlib" not in sys.modules` (the in-process suite loads matplotlib via `conftest.py`) (R15).
+      - `test_plot_methods_without_matplotlib_name_the_extra`: with `sys.modules["matplotlib"]` blocked, `Circuit(1).plot_circuit()` raises `ImportError` matching `ketforge\[plot\]` (R15).
+      - `test_circuit_plot_method_matches_plot_run`: `circuit.plot(shots=100, seed=1)` returns a `Figure` with the same panel titles as `plot_run` (wiring, R12).
+    - `tests/test_plot.py`:
+      - `test_plot_run_shows_circuit_and_output_by_default`: titles contain `output`, not `input` or `counts`; no explanation text (R12).
+      - `test_plot_run_adds_an_input_panel_for_an_initial_state`: titles contain `input`; input heights equal `|initial|²`, output heights equal the final probabilities. Catches swapped panels or a reused zero state (R12).
+      - `test_plot_run_adds_a_counts_panel_for_shots`: titles contain `counts` (R12).
+      - `test_plot_run_explanation_panel_is_the_explain_text`: with `explain=True` and an `initial_state`, a figure text equals `str(explain(circuit, initial_state=…))`. Catches truncation or a missing initial state (R13).
+      - `test_plot_run_rejects_seed_without_shots`: `ValueError` (R14).
+  - **Python:**
+    - `python/ketforge/circuit.py`: methods `explain`, `plot_circuit`, `plot_state`, `plot_sample`, `plot`, delegating to `ketforge.explain.explain` (imported under an alias; the method has the same name) and a lazy `ketforge.plot`. `Axes` and `Figure` are imported under `TYPE_CHECKING`.
+    - `python/ketforge/plot.py`: extract private `_draw_state(ax, state, colorbar)` from `plot_state` (behaviour unchanged, existing tests must pass); add `plot_run(circuit, *, initial_state=None, shots=None, seed=None, explain=False) -> Figure`.
+  - **Docs and decisions:**
+    - `docs/DECISIONS.md`: `DEC-012` condensing D10 to D14 (`DEC-011` is taken); notes it supersedes `DEC-010` D4/D8 on functions versus methods.
+    - `docs/BACKLOG.md`: delete `BL-014`.
+    - `docs/ARCHITECTURE.md` §4.10 and `docs/LAYERS.md`: presentation methods on the Python `Circuit`; `plot_run`.
+    - `docs/IMPLEMENTATION_PLAN.md` §6: add the KET-3.6 row after KET-3.5 and extend the order note.
+    - `README.md`: show the five methods and the master figure; switch existing snippets to the methods and note that the module functions remain.
+    - `examples/bell.py`: also write `bell_run.png` from `circuit.plot(shots=1000, seed=7, explain=True)` (still one example file).
+  - **Gotchas:** inside `Circuit` the method `explain` and the function share a name, so alias the import. `plot_state` keeps exactly one colourbar per standalone call; `plot_run` passes `colorbar=False` and adds one shared bar. Check layout by rendering a default Bell figure, one with `initial_state=[0, 1, 0, 0]` + `shots` + `explain=True`, and a 4-qubit circuit with `explain=True`.
+  - **Done when:** `just check` passes, the rendered figures look right, and `uv run python examples/bell.py <dir>` writes `bell_circuit.svg`, `bell_state.png`, `bell_counts.png` and `bell_run.png`.

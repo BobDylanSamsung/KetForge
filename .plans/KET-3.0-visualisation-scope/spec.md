@@ -1,10 +1,10 @@
 # KET-3.0: Visualisation and mathematical explanation
 
-Ticket: `KET-3.0` (local ID). Milestone 3 (Visualisation). Plan steps S1 to S5 are work packages KET-3.1 to KET-3.5.
+Ticket: `KET-3.0` (local ID). Milestone 3 (Visualisation). Plan steps S1 to S6 are work packages KET-3.1 to KET-3.6.
 
 ## Goal
 
-Make circuits, gate maths and state evolution visible from scripts, terminals and notebooks, without a second circuit model or changes to the kernel. Record the design in `ARCHITECTURE.md` and the work packages in `IMPLEMENTATION_PLAN.md`.
+Make circuits, gate maths and state evolution visible from scripts, terminals and notebooks, without a second circuit model or changes to the kernel. Record the design in `ARCHITECTURE.md` and the work packages in `IMPLEMENTATION_PLAN.md`. KET-3.6 adds `Circuit` presentation methods and one combined figure over the pieces from KET-3.1 to KET-3.5.
 
 ## Non-goals
 
@@ -14,6 +14,7 @@ Make circuits, gate maths and state evolution visible from scripts, terminals an
 - Diagram column packing and line wrapping (`BL-010`).
 - Animated or interactive state evolution (`BL-011`).
 - Exact symbolic forms (sympy) or a general visualisation framework.
+- Custom figure layouts beyond `ax=` composition, and mathtext or LaTeX explanations inside figures (KET-3.6).
 
 ## Requirements
 
@@ -29,6 +30,14 @@ These requirements belong to the Milestone 3 packages; this package records them
 - R6a: `ketforge.plot.plot_counts(counts, ax=None)` shall draw the `dict[str, int]` returned by `StateVector.sample` as bars in ascending key order, labelled with the keys unchanged.
 - R6b: matplotlib is the optional extra `ketforge[plot]`; if it is missing, `ketforge.plot` raises `ImportError` naming the extra.
 - R7: Formatting shall show 0, ±1, ±i, ±1/2, ±1/√2, ±√3/2 and π-fractions of angles exactly; any other value is rounded to a `decimals` argument.
+- R8: `Circuit.explain(*, initial_state=None, decimals=3)` shall return the same `Explanation` as `ketforge.explain`.
+- R9: `Circuit.plot_circuit(ax=None)` shall draw the circuit as `plot.plot_circuit` does.
+- R10: `Circuit.plot_state(*, initial_state=None, ax=None)` shall plot the state after running the circuit from `initial_state` (default `|0…0⟩`).
+- R11: `Circuit.plot_sample(shots, *, seed=None, initial_state=None, ax=None)` shall plot the counts of `circuit.run(initial_state=…).sample(shots, seed=seed)`; the same seed gives the same figure.
+- R12: `Circuit.plot(*, initial_state=None, shots=None, seed=None, explain=False)` shall return one `Figure` with, top to bottom: the circuit; the output state, preceded side by side by the input state when `initial_state` is given; the counts when `shots` is given; the explanation text when `explain` is true. The state panels share one colourbar and the panels do not overlap.
+- R13: When `explain` is true, the explanation panel shall contain exactly `str(explain(circuit, initial_state=initial_state))`, so the `MAX_STEP_QUBITS` limit applies.
+- R14: If `seed` is given without `shots`, then `Circuit.plot` shall raise `ValueError`.
+- R15: `import ketforge` and `Circuit.explain` shall not import matplotlib; the plot methods shall raise the existing `ImportError` naming `ketforge[plot]` when it is missing.
 
 ## Decisions
 
@@ -41,6 +50,11 @@ These requirements belong to the Milestone 3 packages; this package records them
 - D7: Chose a separate Milestone 3 (Visualisation) ahead of the release milestone, now Milestone 4, over one combined milestone, so feature acceptance and release acceptance stay distinct.
 - D8: Chose `circuit.run_steps()` as a `Circuit` execution method returning `list[StateVector]` over `statevectors()` returning a `(k+1, 2^n)` array, because execution methods are verbs (`DEC-008` D4) and `run` already returns a `StateVector` that owns read-out (`DEC-008` D7), so each step can be read with `probabilities()`, `sample()` or `plot_state` like any final state. Chose `draw`, `explain` and the plots as module functions taking a circuit over `Circuit` methods, because they are Python presentation code and the PyO3 class should not call back into Python.
 - D9: Chose to bring `initial_state` for step states and `plot_counts` into Milestone 3 over keeping them deferred, because Milestone 2 has landed: `run_steps` reuses `run`'s initial-state handling, and `plot_counts` reads the existing `sample` output. Closes the deferred "visualisation for Milestone 2 features" entry, so it gets no `BL` ID.
+- D10: Chose `Circuit` methods that delegate to the module functions over replacing them, because `plot_state` and `plot_counts` take a state or counts and must stay functions, and `ketforge.explain(circuit)` is documented. Supersedes D4 and D8 on "functions over methods"; their stated obstacle (a PyO3 class calling back into Python) was removed by the Python `Circuit` subclass. Closes `BL-014`.
+- D11: Chose `plot_circuit` for the figure method over `draw`, so all figure methods share the `plot_` prefix and `str(circuit)` remains the only text diagram.
+- D12: Chose `plot.plot_run(circuit, …) -> Figure` as the implementation with `Circuit.plot` as its wrapper, so the figure is testable without the method and `circuit.py` stays free of matplotlib.
+- D13: Chose to raise on `seed` without `shots` over ignoring it, so a typo cannot pass as a seeded run.
+- D14: Chose lazy `ketforge.plot` imports inside the methods over a top-level import, so `import ketforge` stays NumPy-only.
 
 ## Design
 
@@ -50,9 +64,12 @@ These requirements belong to the Milestone 3 packages; this package records them
 
 **Python.** `draw.layout` produces columns of wire cells (`control`, `target(label)`, `cross`, `wire`); the text renderer joins them, and `plot.plot_circuit` draws the same cells as patches and lines. `explain` pairs `operations` with `run_steps` and builds the operator as a Kronecker product of `I`, `G`, `|0⟩⟨0|` and `|1⟩⟨1|` factors, ordered from qubit n−1 to qubit 0. `plot` imports matplotlib lazily; `plot_state` and `plot_counts` share the little-endian bar-label convention with `sample` keys.
 
+**Circuit methods and master plot (KET-3.6).** `circuit.py` gains five thin methods. `explain` needs no matplotlib. The plot methods do `from ketforge import plot` in the body, run the native `run`, and call the module functions. `plot_run` builds `plt.figure(layout="constrained")` with a `GridSpec`; row heights follow the qubit count (circuit), 1 (states), 1 (counts) and the line count (explanation). It reuses `plot_circuit` and `plot_counts` and a private `_draw_state(ax, state, colorbar)` shared with `plot_state`, then attaches one `fig.colorbar` to the state axes. Panels are titled `input`, `output` and `counts`. The explanation panel is an axis-off axes with `ax.text(0, 1, text, family="monospace", va="top")`; the figure grows with the text. Execution stays in the core.
+
 **Little-endian display.** Qubit 0 is on the top wire, rightmost in kets and count keys, and the rightmost factor in a tensor product.
 
 ## Open questions / risks
 
 - Milestones 1 and 2 are merged, so Milestone 3 has no open dependency. Its decisions are recorded as `DEC-010` (`DEC-008` and `DEC-009` belong to KET-2.1 and KET-2.2).
 - The 12- and 4-qubit limits are judgement calls; revisit them with real tutorial use.
+- A 4-qubit explanation is about 40 lines, so `plot(explain=True)` is tall (opt-in); wide circuits make a wide panel (`BL-010`).
