@@ -65,6 +65,15 @@ Custom single-qubit gates are added with `circuit.add_gate(matrix, target)` (key
 
 Qubit 0 is the least-significant bit of a basis-state index, as in Qiskit. An out-of-range target or control raises `IndexError` on the call that causes it, so `circuit.h(5)` on a one-qubit circuit fails on that line. A duplicate qubit among target and controls raises `ValueError`, as do non-finite angles and invalid custom gate matrices.
 
+To get a figure instead, install the optional plotting extra (`pip install 'ketforge[plot]'`) and use `ketforge.plot`. It draws the same layout as the text diagram and returns a matplotlib `Axes`, so `savefig` writes SVG or PNG:
+
+```python
+from ketforge.plot import plot_circuit
+
+ax = plot_circuit(Circuit(2).h(0).cx(0, 1))
+ax.figure.savefig("bell.svg")
+```
+
 ## Explaining a circuit
 
 `explain(circuit)` walks through each operation: the call, the gate matrix, the full-system operator as a tensor product (with the dense matrix up to 4 qubits), and the state before and after in ket notation, with qubit 0 rightmost.

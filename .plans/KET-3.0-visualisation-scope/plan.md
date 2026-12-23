@@ -111,7 +111,7 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
     - The dense operator is built only for n ≤ 4; the R5 test uses random circuits of 1 to 4 qubits.
   - **Done when:** `just check` passes.
 
-- [ ] S4: Circuit figure with matplotlib (KET-3.4). Satisfies R2a.
+- [x] S4: Circuit figure with matplotlib (KET-3.4). Satisfies R2a.
   - **Tests (first):** `tests/test_plot.py` (new; Agg backend set in `tests/conftest.py` or at module top):
     - `test_plot_circuit_matches_layout`: for `h(0).cx(0, 1).rx(1, pi/2)`, the axes' text labels, in column order, equal the `layout` target labels, and there is one horizontal line per qubit.
     - `test_plot_circuit_saves_svg`: `savefig(tmp_path / "c.svg")` writes a file containing `<svg`.

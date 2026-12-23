@@ -1,6 +1,15 @@
-"""Bell state from a Hadamard and a CNOT."""
+"""Bell state from a Hadamard and a CNOT.
+
+Usage: python examples/bell.py [OUTPUT.svg]
+
+The circuit figure needs the plotting extra: pip install 'ketforge[plot]'.
+"""
+
+import sys
+from pathlib import Path
 
 from ketforge import Circuit, StateVector, explain
+from ketforge.plot import plot_circuit
 
 
 def show(state: StateVector) -> None:
@@ -18,3 +27,7 @@ print("Bell state (qubit 0 is the rightmost bit):")
 show(circuit.run())
 print()
 print(explain(circuit))
+
+output = Path(sys.argv[1] if len(sys.argv) > 1 else "bell.svg")
+plot_circuit(circuit).figure.savefig(output)
+print(f"\nCircuit figure written to {output}")

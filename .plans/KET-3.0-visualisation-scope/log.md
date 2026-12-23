@@ -22,3 +22,12 @@
 - `_format.py` gains `format_ket`, `matrix_block`, `matrix_latex` and `latex` (text-to-LaTeX conversion), instead of a LaTeX flag on `factored_form`.
 - The random-circuit builders moved from `tests/test_random_circuits.py` to `tests/common.py` so `test_explain.py` does not import across test modules.
 - `check_step_qubits` in `limits.rs` is shared by `run_steps` and `run_steps_from`; the limit is checked before the zero state is allocated.
+
+## 2026-12-24: S4 deviations
+
+- The controlled-X target is drawn as a circled plus (patches and lines), not as a `⊕` text label, so `ax.texts` holds only gate labels and the custom-gate legend.
+- Wire lines carry `gid="wire"` so tests can count them without depending on geometry.
+- The custom-gate legend is one text block under the figure, using `matrix_text` as in the text diagram.
+- `tests/conftest.py` selects the Agg backend; matplotlib is in both the `plot` extra and the dev group.
+- The legend test uses a quarter-turn matrix: `add_gate` with `[[0, 1], [1, 0]]` is recognised as the named `X` and gets no `U1` label.
+- `examples/bell.py` now draws the circuit figure and takes an optional output path, so it needs `ketforge[plot]`; `BL-014` (`explain` and `plot` as `Circuit` methods) is still open.
