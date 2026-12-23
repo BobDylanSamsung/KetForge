@@ -22,8 +22,11 @@ import numpy.typing as npt
 from ketforge._format import matrix_text
 from ketforge._ketforge import StateVector
 from ketforge.draw import layout
+from ketforge.explain import explain as explain_circuit
 
 if TYPE_CHECKING:
+    from matplotlib.figure import Figure, SubFigure
+
     from ketforge.circuit import Circuit
 
 _COLUMN_SPACING = 1.0
@@ -35,6 +38,10 @@ _TARGET_RADIUS = 0.2
 _BLACK = "black"
 _PHASE_COLORMAP = "twilight"
 _TWO_PI = 2 * math.pi
+_MIN_FIGURE_WIDTH = 7.0
+_CIRCUIT_ROW = 0.6
+_PANEL_HEIGHT = 3.2
+_TEXT_LINE_HEIGHT = 0.17
 
 
 def plot_circuit(circuit: Circuit, ax: Axes | None = None) -> Axes:
@@ -108,31 +115,40 @@ def plot_state(state: StateVector | npt.ArrayLike, ax: Axes | None = None) -> Ax
     Raises:
         ValueError: If the number of amplitudes is not a power of two of at least 2.
     """
+    if ax is None:
+        _, ax = plt.subplots()
+    _draw_state(ax, state)
+    _add_phase_colorbar(ax.figure, [ax])
+    return ax
+
+
+def _draw_state(ax: Axes, state: StateVector | npt.ArrayLike) -> None:
     amplitudes = np.asarray(state, dtype=np.complex128)
     size = len(amplitudes)
     if size < 2 or size & (size - 1):
         raise ValueError(f"state length must be a power of two of at least 2, got {size}")
     width = size.bit_length() - 1
-    colormap = matplotlib.colormaps[_PHASE_COLORMAP]
     phase = np.angle(amplitudes) % _TWO_PI
-    if ax is None:
-        _, ax = plt.subplots()
 
     ax.bar(
         range(size),
         np.abs(amplitudes) ** 2,
-        color=colormap(phase / _TWO_PI),
+        color=matplotlib.colormaps[_PHASE_COLORMAP](phase / _TWO_PI),
         edgecolor=_BLACK,
         linewidth=0.5,
     )
     ax.set_xticks(range(size), [f"{index:0{width}b}" for index in range(size)])
-    ax.tick_params(axis="x", labelrotation=90 if width > 3 else 0)
+    ax.tick_params(axis="x", labelrotation=90 if width > 2 else 0)
     ax.set_ylim(0, 1)
     ax.set_ylabel("probability")
-    mappable = ScalarMappable(norm=Normalize(0, _TWO_PI), cmap=colormap)
-    colorbar = ax.figure.colorbar(mappable, ax=ax, label="phase")
+
+
+def _add_phase_colorbar(figure: Figure | SubFigure, axes: list[Axes]) -> None:
+    mappable = ScalarMappable(
+        norm=Normalize(0, _TWO_PI), cmap=matplotlib.colormaps[_PHASE_COLORMAP]
+    )
+    colorbar = figure.colorbar(mappable, ax=axes, label="phase")
     colorbar.set_ticks([0, math.pi, _TWO_PI], labels=["0", "π", "2π"])
-    return ax
 
 
 def plot_counts(counts: Mapping[str, int], ax: Axes | None = None) -> Axes:
@@ -145,3 +161,63 @@ def plot_counts(counts: Mapping[str, int], ax: Axes | None = None) -> Axes:
     ax.set_xticks(range(len(keys)), keys)
     ax.set_ylabel("counts")
     return ax
+
+
+def plot_run(
+    circuit: Circuit,
+    *,
+    initial_state: StateVector | npt.ArrayLike | None = None,
+    shots: int | None = None,
+    seed: int | None = None,
+    explain: bool = False,
+) -> Figure:
+    """Draws the circuit with its input and output states, and optionally counts and text.
+
+    Raises:
+        ValueError: If `seed` is given without `shots`.
+    """
+    if seed is not None and shots is None:
+        raise ValueError("seed needs shots: pass shots=... to sample")
+    output = circuit.run(initial_state=initial_state)
+    text = str(explain_circuit(circuit, initial_state=initial_state)) if explain else None
+
+    heights = [_CIRCUIT_ROW * circuit.n_qubits + 0.8, _PANEL_HEIGHT]
+    if shots is not None:
+        heights.append(_PANEL_HEIGHT)
+    if text is not None:
+        lines = text.split("\n")
+        heights.append(_TEXT_LINE_HEIGHT * len(lines) + 0.4)
+    width = max(
+        _MIN_FIGURE_WIDTH,
+        len(layout(circuit).columns) + 3.0,
+        0.085 * max(map(len, lines)) + 0.5 if text is not None else 0.0,
+    )
+    figure = plt.figure(figsize=(width, sum(heights)), layout="constrained")
+    grid = figure.add_gridspec(len(heights), 2, height_ratios=heights)
+
+    plot_circuit(circuit, figure.add_subplot(grid[0, :]))
+    state_axes = []
+    if initial_state is not None:
+        input_ax = figure.add_subplot(grid[1, 0])
+        _draw_state(input_ax, initial_state)
+        input_ax.set_title("input")
+        state_axes.append(input_ax)
+        output_ax = figure.add_subplot(grid[1, 1])
+    else:
+        output_ax = figure.add_subplot(grid[1, :])
+    _draw_state(output_ax, output)
+    output_ax.set_title("output")
+    state_axes.append(output_ax)
+    _add_phase_colorbar(figure, state_axes)
+
+    row = 2
+    if shots is not None:
+        counts_ax = figure.add_subplot(grid[row, :])
+        plot_counts(output.sample(shots, seed=seed), counts_ax)
+        counts_ax.set_title("counts")
+        row += 1
+    if text is not None:
+        text_ax = figure.add_subplot(grid[row, :])
+        text_ax.axis("off")
+        text_ax.text(0, 1, text, family="monospace", va="top")
+    return figure

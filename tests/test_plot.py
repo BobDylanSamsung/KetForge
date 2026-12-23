@@ -10,7 +10,8 @@ import pytest
 from matplotlib.figure import Figure
 
 from ketforge import Circuit, StateVector
-from ketforge.plot import plot_circuit, plot_counts, plot_state
+from ketforge.explain import explain
+from ketforge.plot import plot_circuit, plot_counts, plot_run, plot_state
 
 
 def test_plot_circuit_labels_gates_in_column_order() -> None:
@@ -108,3 +109,50 @@ def test_plot_counts_sorts_keys_and_uses_counts_as_heights() -> None:
 
     assert _tick_labels(ax) == ["00", "11"]
     assert _bar_heights(ax) == [5, 3]
+
+
+def _panel(figure: matplotlib.figure.Figure, title: str) -> matplotlib.axes.Axes:
+    return next(ax for ax in figure.axes if ax.get_title() == title)
+
+
+def _panel_titles(figure: matplotlib.figure.Figure) -> list[str]:
+    return [ax.get_title() for ax in figure.axes if ax.get_title()]
+
+
+def test_plot_run_shows_circuit_and_output_by_default() -> None:
+    figure = plot_run(Circuit(2).h(0).cx(0, 1))
+
+    assert _panel_titles(figure) == ["output"]
+    texts = [text.get_text() for ax in figure.axes for text in ax.texts]
+    assert not any(text.startswith("Step") for text in texts)
+
+
+def test_plot_run_adds_an_input_panel_for_an_initial_state() -> None:
+    circuit = Circuit(2).h(0).cx(0, 1)
+
+    figure = plot_run(circuit, initial_state=[0, 1, 0, 0])
+
+    assert _panel_titles(figure) == ["input", "output"]
+    np.testing.assert_allclose(_bar_heights(_panel(figure, "input")), [0, 1, 0, 0])
+    expected = np.abs(np.asarray(circuit.run(initial_state=[0, 1, 0, 0]))) ** 2
+    np.testing.assert_allclose(_bar_heights(_panel(figure, "output")), expected, atol=1e-12)
+
+
+def test_plot_run_adds_a_counts_panel_for_shots() -> None:
+    figure = plot_run(Circuit(2).h(0).cx(0, 1), shots=100, seed=1)
+
+    assert _panel_titles(figure) == ["output", "counts"]
+
+
+def test_plot_run_explanation_panel_is_the_explain_text() -> None:
+    circuit = Circuit(2).h(0).cx(0, 1)
+
+    figure = plot_run(circuit, initial_state=[0, 1, 0, 0], explain=True)
+
+    texts = [text.get_text() for ax in figure.axes for text in ax.texts]
+    assert str(explain(circuit, initial_state=[0, 1, 0, 0])) in texts
+
+
+def test_plot_run_rejects_seed_without_shots() -> None:
+    with pytest.raises(ValueError, match="seed"):
+        plot_run(Circuit(1).h(0), seed=1)
