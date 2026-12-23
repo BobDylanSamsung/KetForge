@@ -39,59 +39,37 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
 ## Steps
 
 - [x] S1: Circuit introspection: gate kinds and read-only operations (KET-3.1). Satisfies R1.
-  - **Tests (first):**
-    - `crates/ketforge-core/tests/gates.rs` (gate kind and equality) and `operations.rs` (new; circuit operations):
-      - `gate_kind_identifies_named_and_custom_gates`: rstest, one case per constructor (`hadamard` → `H`, …, `s` → `S`, `phase(0.3)` → `Phase(0.3)`, `rx`/`ry`/`rz` keep θ, `Gate::new(x_matrix)` → `Custom`). Catches a wrong variant or a lost θ.
-      - `named_gates_are_not_equal_to_matching_matrices`: `Gate::s() != Gate::phase(FRAC_PI_2).unwrap()` and `Gate::new(x_matrix) != Gate::x()`. Pins the structural equality in spec D1.
-      - Existing matrix-value tests in `tests/gates.rs` and `tests/kernel.rs` already cover every `matrix()` arm; they must stay green unchanged except for the equality test below.
-      - `operations_keep_target_and_controls_in_caller_order`: `ccx(2, 0, 1)` gives target 1 and controls `[2, 0]`. Catches controls rebuilt from the mask (which would sort them).
-      - `swap_is_recorded_as_three_cnots`: `swap(0, 1)` gives three `X` operations with targets 1, 0, 1.
-    - `tests/test_operations.py` (new):
-      - `test_operations_rebuild_the_same_circuit`: for each random circuit from the KET-1.3 generator, rebuild a new `Circuit` from `operations` (`getattr(c, op.name)(op.target, *op.params, controls=op.controls)`, or `add_gate(op.matrix, …)` when `name == "custom"`) and compare `run().amplitudes()` within `1e-12`. Catches name/parameter drift from the Python API and matrix conversion.
-      - `test_operation_is_read_only`: assigning `op.target` raises `AttributeError`.
-      - `test_n_qubits_property`: `Circuit(3).n_qubits == 3`.
+  - **Tests:**
+    - `crates/ketforge-core/tests/gates.rs`: `named_constructors_report_their_kind`, `gate_new_reports_a_named_kind_only_when_the_matrix_matches_one`, `gates_with_equal_matrices_are_equal_whatever_their_kind`, `gates_with_different_matrices_are_not_equal`, `gates_are_approximately_equal_within_the_input_tolerance`.
+    - `crates/ketforge-core/tests/operations.rs`: target and controls keep caller order (`ccx(2, 0, 1)`); `swap` is three `X` operations with targets 1, 0, 1.
+    - `tests/test_operations.py`: operations rebuild the same circuit (a circuit using every gate, controls and a custom matrix); `Operation` is read-only; `n_qubits`.
   - **Core:**
-    - `crates/ketforge-core/src/gate.rs`: replace the struct with `#[derive(Debug, Clone, PartialEq)] pub struct Gate(GateKind)` (private field) and `#[derive(Debug, Clone, PartialEq)] pub enum GateKind { H, X, Y, Z, S, T, Phase(f64), Rx(f64), Ry(f64), Rz(f64), Custom(UnitaryMatrix<2>) }`.
-      - Constructors keep their signatures: `hadamard()` → `Gate(GateKind::H)`, `s()` → `Gate(GateKind::S)`, `phase(θ)`/`rx(θ)`/… check finiteness and then wrap the variant, `Gate::new(matrix)` → `Gate(GateKind::Custom(UnitaryMatrix::new(matrix)?))`.
-      - `pub fn kind(&self) -> &GateKind`.
-      - `pub fn matrix(&self) -> UnitaryMatrix<2>`: one `match` arm per kind, built with `UnitaryMatrix::new_unchecked`; the rotation formulas are those already in the `rx`/`ry`/`rz` docs. `Custom(m)` returns `*m`.
-      - Remove `new_unchecked`, `phase_unchecked` and `pauli_rotation`.
-    - `matrix.rs`: derive `Copy` on `UnitaryMatrix<N>`; the array is `Copy`.
-    - `state_vector.rs::apply_masked`: `let m = gate.matrix();` at the top instead of `&gate.matrix`. The loop is unchanged.
-    - `gate_operation.rs`: `pub fn gate(&self) -> &Gate`, `pub fn target(&self) -> usize`, `pub fn controls(&self) -> &[usize]`.
-    - `circuit.rs`: `pub fn operations(&self) -> &[GateOperation]`.
-    - `lib.rs`: `pub use gate::GateKind`.
-  - **Bindings** (`crates/ketforge-py/src/lib.rs`):
-    - `#[pyclass(frozen, get_all, module = "ketforge._ketforge")] struct Operation { name: &'static str, params: Vec<f64>, target: usize, controls: Vec<usize>, matrix: Py<PyArray2<Complex64>> }`.
-    - `fn kind_name(kind: &GateKind) -> (&'static str, Vec<f64>)` maps kinds to Python method names (`"h"` … `"rz"`, `"custom"`).
-    - Inside the existing `circuit_methods!` block (`DEC-007` D5): `#[getter] n_qubits` and `#[getter] operations -> Vec<Operation>`. Build the matrix from `gate.matrix().get(row, col)`. Register `Operation` in `#[pymodule]`.
-  - **Python:** `_ketforge.pyi` adds `class Operation` (`name: str`, `params: list[float]`, `target: int`, `controls: list[int]`, `matrix: npt.NDArray[np.complex128]`) and `Circuit.n_qubits` / `Circuit.operations` properties. `__init__.py` exports `Operation`.
-  - **Docs:** README API list gains `n_qubits` and `operations`.
-  - **Gotchas:**
-    - Gate equality becomes structural (spec D1). `tests/gates.rs::gate_new_accepts_unitary_matrices` asserts `Gate::new(x_matrix) == Gate::x()`. Its intent is that `Gate::new` stores the matrix unchanged, so in the tests phase change it to `assert_eq!(gate.matrix(), expected.matrix())`.
-    - `matrix()` is computed once per operation per run. That costs a few multiplications plus `sin`/`cos`, against a kernel touching 2^n amplitudes; do not cache it.
-    - `cx`/`cz`/`cp`/`ccx` are recorded as `x`/`z`/`phase` with controls; the rebuild test relies on that.
-    - The rebuild test needs the KET-1.3 random-circuit generator. If importing it from `tests/test_random_circuits.py` is awkward, move the generator to `tests/common.py`. Its dataclass is also called `Operation`; import it under another name (or rename it `RandomOperation`) so it does not shadow the new `ketforge.Operation`.
-    - `Gate` has no public `matrix` field today; `state_vector.rs::apply_masked` and `gate.rs::pauli_rotation` read `gate.matrix` directly. Both go away with the field.
-    - Partial work for this step (uncommitted, also kept as `git stash` `ket-3.1 S1 WIP`): core getters, a `todo!()` `Gate::kind`, `tests/introspection.rs`, `tests/test_operations.py`. Its Python test still calls `statevector()`; switch to `run().amplitudes()`.
+    - `gate.rs`: `Gate { matrix, kind }` with `kind() -> &GateKind`, `matrix()`, `approx_eq`; `GateKind` re-exported from `lib.rs`.
+    - `matrix.rs`: `UnitaryMatrix<N>` is `Copy` and has `approx_eq`.
+    - `GateOperation::{gate, target, controls}` and `Circuit::operations()`.
+  - **Bindings:** frozen `Operation` pyclass (`name`, `params`, `target`, `controls`, `matrix`); `kind_name` maps kinds to `Circuit` method names; `Circuit.n_qubits` and `Circuit.operations`. `_ketforge.pyi` and `ketforge.Operation` updated.
+  - **Deviations:** see `log.md` (stored kind beside matrix, exact `==` with explicit `approx_eq`, named-kind recognition).
   - **Done when:** `just check` passes.
 
 - [ ] S2: Text circuit diagram (KET-3.2). Satisfies R2, R7 (angles).
-  - **Tests (first):** `tests/test_draw.py` (new), expected strings written literally:
+  - **Tests (first):** `tests/test_draw.py` (new), calling `str(circuit)`, expected strings written literally:
     - `test_draw_bell`: `Circuit(2).h(0).cx(0, 1)`. Basic wires, control and `⊕`.
     - `test_draw_control_crosses_middle_wire`: `Circuit(3).x(0, controls=[2])`; the wire for qubit 1 shows `┼`. Catches missing vertical connectors.
     - `test_draw_pads_columns_to_widest_label`: `Circuit(2).rx(0, pi/2).h(1)`; `Rx(π/2)` and `H` in separate columns, wires aligned. Catches width bugs.
-    - `test_draw_custom_gate_as_u`.
+    - `test_draw_custom_gate_gets_a_numbered_label_and_legend`, `test_draw_distinct_custom_gates_get_distinct_labels`, `test_draw_repeated_custom_gate_reuses_its_label_within_tolerance` (a 1e-10 perturbation shares `U1`; catches exact comparison).
+    - `test_draw_three_qubit_circuit_with_controls_above_and_below` and `test_draw_four_qubit_circuit_records_swap_as_three_cnots`: larger literal diagrams (crossings, controls on both sides, SWAP as three CNOTs).
+    - `tests/test_format.py`: `test_format_complex` (moved from S3, with `-i` and `-1/√2` cases for the sign branches) and `test_matrix_text_is_one_line_row_major`.
     - `test_format_angle`: parametrised `pi/2 → "π/2"`, `-pi/4 → "-π/4"`, `pi → "π"`, `1.0 → "1"` (rounded). One case per branch.
   - **Python:**
-    - `python/ketforge/_format.py` (new, shared with S3): `format_angle(theta, decimals=3) -> str` recognises multiples of π/12 within `1e-9`.
+    - `python/ketforge/_format.py` (new, shared with S3): `format_angle(theta, decimals=3) -> str` recognises multiples of π/12 within `1e-9`; `format_complex(value, decimals=3)` and `matrix_text(matrix, decimals=3)` (one line, row-major: `[[1, 0], [0, -i]]`) are pulled forward from S3 for the legend.
     - `python/ketforge/draw.py` (new):
       - `@dataclass(frozen=True) class Cell: kind: Literal["wire", "control", "target", "cross"]; label: str | None`.
-      - `layout(circuit) -> list[list[Cell]]`: one column per operation, cells indexed by qubit. `target` labels: `H X Y Z S T`, `P(θ)`, `Rx(θ)` …, `U` for custom, and `⊕` for `x` with controls. `cross` marks wires strictly between the outermost qubits of the operation.
-      - `draw(circuit) -> str`: rows `q0`, a connector row, `q1`, … (2n−1 lines); each column is padded to its widest label.
-    - `__init__.py` exports `draw`.
-  - **Docs:** README "Visualising circuits" section with Bell output; `examples/bell.py` prints `draw(circuit)`.
-  - **Gotchas:** qubit 0 is the top wire (`ARCHITECTURE.md` §4.10). Use `circuit.operations` only; no matrices are needed.
+      - `layout(circuit) -> Layout`, where `Layout(columns: list[list[Cell]], legend)` holds one column per operation with cells indexed by qubit, and `legend` pairs each custom label with its matrix. `target` labels: `H X Y Z S T`, `P(θ)`, `Rx(θ)` …, `U1`, `U2` … for custom gates (matrices equal within `1e-8` share a label) with a legend below the diagram, and `⊕` for `x` with controls. `cross` marks wires strictly between the outermost qubits of the operation.
+      - `render(circuit) -> str`: rows `q0`, a connector row, `q1`, … (2n−1 lines); each column is padded to its widest label.
+    - No `__init__.py` export: `ketforge.draw` stays a module (spec D4).
+  - **Subclass:** `#[pyclass(subclass)]` on the native `Circuit`. `python/ketforge/circuit.py` defines `class Circuit(_ketforge.Circuit)` with `__str__` returning `draw.render(self)`, and a docstring saying why it exists. `__init__.py` exports it. In `_ketforge.pyi`, `Circuit` methods return `Self` so chained calls keep the subclass type. `__repr__` is untouched.
+  - **Docs:** README "Visualising circuits" section with Bell output; `examples/bell.py` prints the circuit.
+  - **Gotchas:** qubit 0 is the top wire (`ARCHITECTURE.md` §4.10). Use `circuit.operations` only; `op.matrix` is read only for custom gates (labels and legend).
   - **Done when:** `just check` passes and `uv run python examples/bell.py` shows the diagram.
 
 - [ ] S3: Step states and mathematical explanation (KET-3.3). Satisfies R3, R4, R5, R7.
@@ -106,7 +84,6 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
       - `test_run_steps_starts_at_initial_state`: with `initial_state=[0, 1]`, the first step's amplitudes equal `[0, 1]`. Catches the shared initial-state helper not being wired in; its validation is already covered by `tests/test_run.py`.
       - `test_operator_maps_each_step_state_to_next`: R5 over the KET-1.3 random circuits.
       - `test_factored_form`: parametrised `h(0)` on 3 qubits → `I ⊗ I ⊗ H`; `cx(0, 1)` on 2 → `I ⊗ |0⟩⟨0| + X ⊗ |1⟩⟨1|`; `ccx(0, 1, 2)` on 3 → `I ⊗ I ⊗ I − I ⊗ |1⟩⟨1| ⊗ |1⟩⟨1| + X ⊗ |1⟩⟨1| ⊗ |1⟩⟨1|`. One case per branch (uncontrolled, one control, several controls).
-      - `test_format_complex`: parametrised `0`, `-1`, `1j → "i"`, `1/√2 → "1/√2"`, `0.3+0.4j → "0.3+0.4i"`.
       - `test_format_ket_is_little_endian`: `Circuit(2).x(0)` → `|01⟩`.
       - `test_dense_operator_shown_up_to_max_operator_qubits`: parametrised 4 qubits (dense matrix present) and 5 (only the factored form).
       - `test_explanation_renders_latex`: `_repr_latex_()` wraps in `$$` and contains `\otimes` and `\begin{pmatrix}`.
@@ -119,7 +96,7 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
     - Extract `run`'s `initial_state` match into `fn initial_state(value: &Bound<'_, PyAny>) -> PyResult<ketforge_core::StateVector>` (an existing `StateVector` is cloned, anything else goes through `extract_state`).
     - `#[pyo3(signature = (*, initial_state = None))] fn run_steps(&self, py, initial_state) -> PyResult<Vec<StateVector>>` beside `run`: `None` → `circuit.run_steps()`, otherwise `run_steps_from(&initial_state(value)?)`, inside `py.detach`; wrap each core state in the `StateVector` pyclass.
   - **Python:**
-    - `_format.py` adds `format_complex`, `format_ket(state, decimals)` (non-zero terms, qubit 0 rightmost), `matrix_text` and `matrix_latex`.
+    - `_format.py` adds `format_ket(state, decimals)` (non-zero terms, qubit 0 rightmost) and `matrix_latex` (`format_complex` and `matrix_text` arrive in S2).
     - `python/ketforge/explain.py` (new):
       - `MAX_OPERATOR_QUBITS = 4`.
       - `operator(operation, n_qubits) -> ndarray`, built with `np.kron` over factors from qubit n−1 down to 0. With controls it is `I − P + P_G`, where `P` puts `|1⟩⟨1|` on the controls.

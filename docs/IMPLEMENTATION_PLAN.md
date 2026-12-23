@@ -93,7 +93,7 @@ Work packages KET-3.1 to KET-3.5 (`.plans/KET-3.0-visualisation-scope/`). Design
 | Package | Scope | Acceptance |
 |---|---|---|
 | KET-3.1 Introspection | `Gate(GateKind)` with derived matrix; `Circuit.n_qubits` and read-only `Circuit.operations` | Rebuilding a circuit from its operations gives the same state |
-| KET-3.2 Text diagram | `ketforge.draw(circuit)` over a shared `draw.layout` | Diagrams of Bell, crossing controls, parameters and custom gates match exactly |
+| KET-3.2 Text diagram | `str(circuit)` over a shared `draw.layout` | Diagrams of Bell, crossing controls, parameters and custom gates match exactly |
 | KET-3.3 Explain | `circuit.run_steps(*, initial_state=None)` in the core; `ketforge.explain(circuit)` with matrices, tensor products and kets as text or LaTeX | Each step's operator maps its state to the next within `1e-12` |
 | KET-3.4 Circuit figure | `ketforge.plot.plot_circuit` (optional `ketforge[plot]` extra) | Figure matches the layout; saves as SVG |
 | KET-3.5 State and counts plots | `ketforge.plot.plot_state` and `plot_counts` | Bars are probabilities, colour is phase, labels are little-endian; counts are plotted in key order |

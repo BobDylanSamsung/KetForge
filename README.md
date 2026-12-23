@@ -29,6 +29,22 @@ Available gates: `h`, `x`, `y`, `z`, `s`, `t` take a target; `phase(target, thet
 
 `circuit.n_qubits` is the qubit count. `circuit.operations` lists the recorded gates as read-only `Operation` objects with `name` (the `Circuit` method that rebuilds it, or `"custom"`), `params`, `target`, `controls` and `matrix`; `cx`, `cz`, `cp` and `ccx` appear as `x`, `z` and `phase` with controls, and `swap` as three `x` operations.
 
+## Visualising circuits
+
+`print(circuit)` draws the circuit as text, with qubit 0 on the top wire and one column per operation:
+
+```python
+print(Circuit(2).h(0).cx(0, 1))
+```
+
+```text
+q0: ─H──●─
+        │
+q1: ────⊕─
+```
+
+Parameters are shown as multiples of π where they are exact (`Rx(π/2)`). Custom gates are labelled `U1`, `U2` … in order of first appearance, with a legend of their matrices under the diagram. `swap` appears as its three CNOTs.
+
 `circuit.run(initial_state=None)` returns a `StateVector`. `initial_state` may be a `StateVector` or any array-like of complex amplitudes that is normalised within `1e-8`; it is validated, never rescaled and never modified, and a wrong length, qubit count or norm raises `ValueError`. A `StateVector` offers `n_qubits`, `amplitudes()` and `probabilities()` (NumPy copies), and works directly with NumPy functions such as `np.abs(state)`. You can also build one with `StateVector(amplitudes)` or `StateVector.zero(n_qubits)`.
 
 ```python

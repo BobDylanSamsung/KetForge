@@ -10,6 +10,9 @@ Deferred work, grouped by the milestone that triggers it. Every entry needs an I
 - **BL-010: Diagram packing and wrapping.** Trigger: example diagrams wider than 100 columns. Pack non-overlapping operations into one column and wrap long circuits.
 - **BL-011: Interactive or animated state evolution.** Trigger: tutorial feedback asks for it. Step through `run_steps()` with widgets or animation.
 
+- **BL-013: Named custom gates.** Trigger: users want diagrams and explanations to show their own gate names. `add_gate(matrix, target, label=None)` stores the label on the custom kind and exposes `Operation.label`; `draw` uses it instead of `U1`, `U2` and the legend. Alternative: label by Euler angles, `U(θ, φ, λ)`, which drops global phase (`DEC-010`).
+- **BL-014: `explain` and `plot` as `Circuit` methods.** Trigger: S3 and S4 exist and the call sites read awkwardly. Decide whether `circuit.explain()` and `circuit.plot()` should replace or sit beside the module functions; the Python `Circuit` subclass makes either cheap.
+
 ## Unscheduled
 
 - **BL-004: Multi-target unitaries.** Trigger: first need for a non-controlled two-qubit gate. `apply(&gate, targets: &[usize])` with a 2^k x 2^k matrix. Needs a dynamically sized `Gate` matrix (the const-generic `UnitaryMatrix<N>` fixes the size at compile time), a gather/scatter kernel with the single-target stride loop kept as a fast path, and `DuplicateTarget` and matrix-size errors. Not in the architecture.
