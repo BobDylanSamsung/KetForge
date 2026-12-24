@@ -116,6 +116,8 @@ Order: KET-3.1 first; then KET-3.2 before KET-3.4, and KET-3.3 in parallel; KET-
 
 ## 8. Milestone 5 — Circuit builder
 
+**Status:** done (2026-12-24, KET-5.7).
+
 Work packages KET-5.1 to KET-5.7. Requirements and design in `.plans/KET-5.0-circuit-builder-scope/`, decisions in `DEC-016`.
 
 | Package | Scope | Acceptance |

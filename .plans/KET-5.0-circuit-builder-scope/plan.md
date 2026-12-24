@@ -81,7 +81,7 @@ These scope Milestone 5 and come before S1.
   - **Tests:** discs share x positions with their gates; ribbon width and phase come from amplitude flows; stepping stops at both ends; editing stops playback.
   - **Done when:** `just web` passes and cancellation is visible in the Interference example.
 
-- [ ] S7: Step panels, sampling and acceptance (KET-5.7). Satisfies R9, R10, R12 and R13, and the milestone acceptance.
+- [x] S7: Step panels, sampling and acceptance (KET-5.7). Satisfies R9, R10, R12 and R13, and the milestone acceptance.
   - **Changes:** probabilities and amplitudes table, ket and operator text, Bloch vectors, counts, and Python code with a copy button.
   - **Tests (Gherkin):** from an empty page, build Bell, step through it and match the amplitudes to values from `circuit.run_steps()`; the copied text equals the generated Python.
   - **Performance:** measure an angle drag at 5 qubits and 48 gates, from input event to painted frame. Record the result and the machine in `log.md`. It is not a CI gate, because shared runners are too noisy.

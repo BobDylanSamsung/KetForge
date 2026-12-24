@@ -8,6 +8,7 @@
   --band: light-dark(#1d2bd8, #1a25a8);
   --accent: light-dark(#1d2bd8, #8f9aff);
   --picked: light-dark(#e4e6ff, #252b63);
+  --error: light-dark(#b3261e, #ff9d94);
   --serif: "Spectral", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -41,6 +42,11 @@ header {
 h1 {
   margin: 0;
   font: 600 32px / 1.05 var(--serif);
+}
+
+h2 {
+  margin: 0;
+  font: 600 23px / 1.05 var(--serif);
 }
 
 p {
@@ -315,6 +321,163 @@ header :focus-visible {
   stroke-linecap: round;
 }
 
+.panels {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 36px 44px;
+  padding-block: 12px 40px;
+}
+
+.note {
+  margin: 6px 0 14px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 15px var(--mono);
+}
+
+th,
+td {
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+th {
+  font-weight: inherit;
+}
+
+th:first-child {
+  width: 80px;
+  padding-left: 0;
+  text-align: left;
+}
+
+thead th {
+  color: var(--soft);
+  font:
+    500 14px "Inter Variable",
+    system-ui,
+    sans-serif;
+}
+
+.bar {
+  background: linear-gradient(var(--picked), var(--picked)) left / 0 70% no-repeat;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 16px 0 0;
+  font-size: 15px;
+}
+
+dt {
+  color: var(--soft);
+}
+
+dd {
+  margin: 0;
+  font: 500 15px / 1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.spheres {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 14px;
+}
+
+figure {
+  max-width: 150px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+figure strong {
+  color: var(--ink);
+  font: 500 15px var(--mono);
+}
+
+figure text {
+  fill: var(--soft);
+  font: 500 13px var(--mono);
+  text-anchor: middle;
+}
+
+.sphere {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+
+.axis {
+  fill: none;
+  stroke: var(--line);
+}
+
+.arrow {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.tip {
+  fill: var(--accent);
+}
+
+.sampling {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 12px;
+}
+
+.sampling label {
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.sampling input {
+  width: 190px;
+  margin-left: 8px;
+  color: var(--ink);
+}
+
+.sampling input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.error {
+  margin-top: 4px;
+  color: var(--error);
+  font-size: 14px;
+}
+
+.code-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+pre {
+  max-height: 640px;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--wash);
+  font: 500 14px / 1.65 var(--mono);
+}
+
 .tooltip {
   position: fixed;
   z-index: 1;
@@ -433,6 +596,12 @@ header :focus-visible {
   font: 600 18px var(--serif);
   opacity: 0.85;
   pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {

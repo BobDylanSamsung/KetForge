@@ -7,7 +7,10 @@ const RADIUS = 9;
 export function PhaseKey() {
   return (
     <p className="phase-key">
-      <span>Disc size is amplitude. Colour and hand are phase:</span>
+      <span>
+        Each row is one basis state of all the qubits. Disc size is its amplitude; colour and hand
+        are its phase:
+      </span>
       {ANGLES.map((angle) => {
         const phase = angle * Math.PI;
         const colour = `light-dark(${phaseColour(phase, false)}, ${phaseColour(phase, true)})`;

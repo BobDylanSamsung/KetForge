@@ -25,7 +25,7 @@ const GATE_LABELS: Record<GateName, string> = {
 /** Writes an angle in units of π, showing multiples of π/12 exactly and others in radians. */
 export function formatAngle(angle: number): string {
   const fraction = angleFraction(angle);
-  if (!fraction) return round(angleInRadians(angle));
+  if (!fraction) return formatNumber(angleInRadians(angle));
   const { numerator, denominator } = fraction;
   if (numerator === 0) return "0";
   const size = Math.abs(numerator);
@@ -122,10 +122,15 @@ export function formatBasisState(state: number, nQubits: number): string {
 
 function formatPart(value: number, imaginary: boolean): string {
   const exact = EXACT_VALUES.find(([size]) => Math.abs(Math.abs(value) - size) < TOLERANCE);
-  if (!exact) return round(value) + (imaginary ? "i" : "");
+  if (!exact) return formatNumber(value) + (imaginary ? "i" : "");
   return (value < 0 ? "-" : "") + (imaginary ? exact[2] : exact[1]);
 }
 
-function round(value: number): string {
+/** Writes a number with up to three decimals: `0.707`, `1`. */
+export function formatNumber(value: number): string {
   return String(Number(value.toFixed(DECIMALS)));
+}
+
+export function formatProbability(probability: number): string {
+  return `${(100 * probability).toFixed(1)}%`;
 }

@@ -6,7 +6,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { formatAmplitude, formatAngle, formatBasisState } from "../format/format.ts";
+import {
+  formatAmplitude,
+  formatAngle,
+  formatBasisState,
+  formatProbability,
+} from "../format/format.ts";
 import type { Simulation } from "../sim/simulate.ts";
 import { drawEvolution } from "./drawEvolution.ts";
 import { layoutEvolution } from "./evolutionLayout.ts";
@@ -103,13 +108,14 @@ function Tooltip(props: {
   const onRight = pointed.x > window.innerWidth / 2;
   return (
     <div
+      role="tooltip"
       className={onRight ? "tooltip left-of-pointer" : "tooltip"}
       style={{ translate: `${pointed.x}px ${pointed.y}px` }}
     >
       <div>
         {formatBasisState(state, nQubits)} {step === 0 ? "at the start" : `after step ${step}`}
       </div>
-      <div>{(100 * probability).toFixed(1)}%</div>
+      <div>{formatProbability(probability)}</div>
       <div>amplitude {formatAmplitude(re, im)}</div>
       {probability > 1e-12 && <div>phase {formatAngle(Math.atan2(im, re) / Math.PI)}</div>}
     </div>

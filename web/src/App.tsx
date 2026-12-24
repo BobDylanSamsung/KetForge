@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { BlochPanel } from "./components/BlochPanel.tsx";
 import { CircuitView, type Marker } from "./components/CircuitView.tsx";
+import { CodePanel } from "./components/CodePanel.tsx";
 import { Evolution } from "./components/Evolution.tsx";
 import { Inspector } from "./components/Inspector.tsx";
 import {
@@ -22,20 +24,23 @@ import {
 import { Palette } from "./components/Palette.tsx";
 import { PhaseKey } from "./components/PhaseKey.tsx";
 import { Playback } from "./components/Playback.tsx";
+import { SamplePanel } from "./components/SamplePanel.tsx";
 import { StageLabels } from "./components/StageLabels.tsx";
+import { StatePanel } from "./components/StatePanel.tsx";
 import { Toolbar } from "./components/Toolbar.tsx";
 import { type PaletteTool, toolLabel } from "./components/tools.ts";
 import { useDrag } from "./components/useDrag.ts";
 import { gateLabel } from "./format/format.ts";
+import { pythonCode } from "./format/python.ts";
 import { MAX_OPERATIONS, type Operation, qubitsOf } from "./model/circuit.ts";
 import { newSession, reduce } from "./model/session.ts";
-import { simulate } from "./sim/simulate.ts";
+import { type Sampling, simulate } from "./sim/simulate.ts";
 
 /** A tool from the palette, or the part of a placed operation on qubit `grabbed`. */
 type Held = { tool: PaletteTool } | { index: number; grabbed: number };
 
 const PLAYBACK_INTERVAL = 750;
-const SAMPLING = { shots: 1000, seed: 7 };
+const DEFAULT_SAMPLING: Sampling = { shots: 1000, seed: 7 };
 
 /** The qubit of the operation whose wire is closest to `y`. */
 function nearestQubit(operation: Operation, y: number): number {
@@ -48,7 +53,9 @@ function nearestQubit(operation: Operation, y: number): number {
 export function App() {
   const [session, dispatch] = useReducer(reduce, { nQubits: 2, operations: [] }, newSession);
   const { editor, selected, step, playing } = session;
-  const simulation = useMemo(() => simulate(editor.circuit, SAMPLING), [editor.circuit]);
+  const [sampling, setSampling] = useState(DEFAULT_SAMPLING);
+  const simulation = useMemo(() => simulate(editor.circuit, sampling), [editor.circuit, sampling]);
+  const bloch = simulation.steps[step]?.bloch;
   const [armed, setArmed] = useState<PaletteTool>();
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const svg = useRef<SVGSVGElement>(null);
@@ -298,6 +305,17 @@ export function App() {
           onPause={() => dispatch({ type: "pause" })}
         />
         <PhaseKey />
+        <div className="panels">
+          <StatePanel circuit={editor.circuit} simulation={simulation} step={step} />
+          {bloch && <BlochPanel bloch={bloch} />}
+          <SamplePanel
+            nQubits={nQubits}
+            counts={simulation.counts}
+            sampling={sampling}
+            onChange={setSampling}
+          />
+          <CodePanel code={pythonCode(editor.circuit, sampling)} />
+        </div>
       </main>
       {drag && (
         <div className="held" style={{ translate: `${drag.x}px ${drag.y}px` }}>

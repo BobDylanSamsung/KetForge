@@ -68,7 +68,7 @@ AfterAll(async () => {
 });
 
 Before(async function (this: EditorWorld) {
-  this.page = await browser.newPage();
+  this.page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
   // Shorter than Cucumber's limit, so that a failure names the element it was waiting for.
   this.page.setDefaultTimeout(5_000);
 });

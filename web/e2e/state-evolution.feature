@@ -27,5 +27,5 @@ Feature: State evolution
 
   Scenario: Reading an amplitude
     When I point at "11" at step 2
-    Then the page shows "|11⟩ after step 2"
-    And the page shows "50.0%"
+    Then the tooltip shows "|11⟩ after step 2"
+    And the tooltip shows "50.0%"

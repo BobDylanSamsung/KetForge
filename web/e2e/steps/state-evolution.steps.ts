@@ -49,6 +49,10 @@ Then("the page shows {string}", async function (this: EditorWorld, text) {
   await expect(this.page.getByText(text)).toBeVisible();
 });
 
+Then("the tooltip shows {string}", async function (this: EditorWorld, text) {
+  await expect(this.page.getByRole("tooltip")).toContainText(text);
+});
+
 Then("the {string} button is shown again", async function (this: EditorWorld, name) {
   await expect(this.page.getByRole("button", { name, exact: true })).toBeVisible();
 });

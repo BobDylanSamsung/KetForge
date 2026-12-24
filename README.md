@@ -42,9 +42,15 @@ With `explain=True` it adds each step's matrices and states:
 
 The [examples](examples/) produce these, and `just tutorial` opens an interactive notebook.
 
+## Circuit builder
+
+A browser page for building circuits by hand and watching every amplitude change, running the same Rust core. It needs [Node.js](https://nodejs.org) 26 or later: `just web-dev` serves it locally. See [how to use it](docs/usage.md#circuit-builder).
+
+![Circuit builder showing Grover's search, with the state after every gate](docs/circuit-builder.png)
+
 ## How it works
 
-A Rust core does the numerical work, a thin PyO3 layer exposes it, and a Python package is what you import. Python builds a circuit, Rust runs it in one call, and you get a state vector or counts back.
+A Rust core does the numerical work, a thin PyO3 layer exposes it, and a Python package is what you import. The circuit builder runs the same core as WebAssembly. Python builds a circuit, Rust runs it in one call, and you get a state vector or counts back.
 
 ## Documentation
 

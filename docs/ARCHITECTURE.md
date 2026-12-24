@@ -4,7 +4,7 @@ How KetForge works, from the overview down to the internals; stop wherever you h
 
 ## 1. Overview
 
-KetForge is an educational quantum-circuit state-vector simulator: a Rust core that does the numerical work, used through Python. A browser circuit builder that runs the same core is in development. It is a project for learning and a public portfolio, not a production quantum-computing service.
+KetForge is an educational quantum-circuit state-vector simulator: a Rust core that does the numerical work, used through Python. A browser circuit builder runs the same core. It is a project for learning and a public portfolio, not a production quantum-computing service.
 
 ```mermaid
 flowchart TB
@@ -116,9 +116,9 @@ React and TypeScript, built by Vite into static files in `web/dist`. The page lo
 | `examples.ts` | The built-in circuits |
 | `components/` | Draws the page and turns input into edits; `layout.ts` holds the positions of columns and wires |
 
-`App.tsx` holds all state, and components only draw it and report actions. Every change goes through `edit()` in `model/`, which ignores anything the core would reject. Each new circuit is simulated once, and every view draws that one result.
+`App.tsx` holds all state, and components only draw it and report actions. Every change goes through `edit()` in `model/`, which ignores anything the core would reject. A change to the circuit, shots or seed runs one simulation, and every view draws that one result.
 
-The circuit is SVG, so that its gates can take focus and be named to screen readers. The state evolution is a canvas, because it can hold thousands of shapes; `evolutionLayout.ts` decides what to draw and `drawEvolution.ts` draws it.
+The circuit is SVG, so that its gates can take focus and be named to screen readers. The state evolution is a canvas, because it can hold thousands of shapes; `evolutionLayout.ts` decides what to draw and `drawEvolution.ts` draws it. A canvas is opaque to screen readers, so the step panels give the current step's values as text.
 
 ### 4.6 Verification
 

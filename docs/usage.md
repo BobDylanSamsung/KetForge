@@ -133,6 +133,16 @@ Circuit(2).h(0).cx(0, 1).plot(initial_state=[0, 1, 0, 0], shots=1000, seed=7, ex
 
 The functions behind these are in `ketforge.plot`: `plot_circuit(circuit)`, `plot_state(state)`, `plot_counts(counts)` and `plot_run(circuit)`. The first three take an optional `ax`.
 
+## Circuit builder
+
+`just web-dev` serves the circuit builder locally. `just web-build` writes it to `web/dist` as static files for any web host. It needs the [web tools](../CONTRIBUTING.md) but no Python.
+
+- **Build:** drag a gate onto a wire, or click it and then the wire. With the keyboard, press Enter on a gate to place it, the arrow keys to move it and Delete to remove it. Drop `●` on another wire of a gate to add a control. Select a gate to change its qubits or angle. Circuits have up to 5 qubits and 48 gates, starting from `|0…0⟩`.
+- **Watch:** under the circuit, each row is a basis state and each column a step. Disc size is amplitude and colour is phase. Ribbons show where amplitude goes, so you can see it split and cancel. Point at a disc for its values.
+- **Read:** for the current step, the page shows probabilities and amplitudes, the operator as in `explain`, the state before and after, and each qubit's Bloch vector. The vector shrinks as the qubit becomes entangled.
+- **Sample:** the counts come from the finished circuit, not the current step. Shots go from 1 to 100,000 and seeds from 0 to 2^53 − 1.
+- **Take it to Python:** Copy gives a script that rebuilds the circuit. It prints the same counts as the page.
+
 ## Examples
 
 See [`examples/`](../examples/), including the [marimo tutorial](../examples/tutorial/tutorial.py): `just tutorial`.
