@@ -22,6 +22,10 @@ python: setup
 # All checks
 check: rust python
 
+# Open the tutorial notebook
+tutorial: setup
+    uv run marimo edit examples/tutorial/tutorial.py
+
 # Apply formatting and lint fixes
 fix:
     cargo fmt --all
