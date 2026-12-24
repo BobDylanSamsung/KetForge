@@ -103,6 +103,14 @@ header :focus-visible {
   outline-color: #fff;
 }
 
+.intro {
+  margin-bottom: 16px;
+}
+
+.intro a {
+  color: inherit;
+}
+
 .top,
 .toolbar {
   display: flex;

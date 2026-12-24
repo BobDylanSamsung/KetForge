@@ -52,6 +52,12 @@ check: rust python web
 examples: setup
     for script in examples/*/*.py; do MPLBACKEND=Agg uv run python "$script" || exit 1; done
 
+# Compare speed with Qiskit, using an optimised build
+bench:
+    uv sync --group bench
+    uv run --no-sync maturin develop --release
+    uv run --no-sync python benchmarks/compare.py
+
 # Open the tutorial notebook
 tutorial: setup
     uv run marimo edit examples/tutorial/tutorial.py

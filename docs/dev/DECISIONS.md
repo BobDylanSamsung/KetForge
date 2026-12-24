@@ -129,3 +129,9 @@ Milestone 5 adds an interactive page that runs `ketforge-core` in the browser. L
 - D5: The core keeps the standard library's sine and cosine. Native and WebAssembly builds can differ in the last bit of an amplitude, but that changes a seeded count only if a draw lands in a gap of about 1e-16, which does not justify a shared `libm` dependency.
 - D6: Display formatting (angles, kets, factored operators) is ported to TypeScript rather than moved into Rust. Small differences in text are acceptable; the numbers come from the shared core, and the generated Python is checked by running it.
 - D7: The circuit is drawn as SVG and the state evolution on Canvas, because the evolution view can hold thousands of shapes that must redraw while an angle is dragged.
+
+## DEC-017: Published circuit builder and first benchmark (2026-12-24)
+
+- D1: The circuit builder is published on GitHub Pages by the CI workflow. The `deploy` job runs only on `main`, after every check passes, and publishes the files the `web` job tested instead of building them again. Closes `BL-021`.
+- D2: The page opens with Grover's search instead of an empty circuit, so a first-time visitor sees a finished algorithm. Clear empties it.
+- D3: `just bench` compares one circuit with Qiskit `Statevector` and single-threaded Aer, ahead of Milestone 7, so the README's speed claim can be reproduced. It is not a CI gate, because shared runners are too noisy. Aer is in its own `bench` dependency group, so `just setup` does not install it.

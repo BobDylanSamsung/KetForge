@@ -106,7 +106,7 @@ Sampling uses the same ChaCha8 generator as the Python bindings and always takes
 
 ### 4.5 Web app (`web/`)
 
-React and TypeScript, built by Vite into static files in `web/dist`. The page loads the WebAssembly module before rendering. Browsers do not load modules from `file://`, so the files need a static host.
+React and TypeScript, built by Vite into static files in `web/dist`. The page loads the WebAssembly module before rendering. Browsers do not load modules from `file://`, so the files need a static host: CI publishes them to GitHub Pages from `main`.
 
 | Module | Does |
 |---|---|

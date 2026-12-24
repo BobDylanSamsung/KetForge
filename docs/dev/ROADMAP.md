@@ -144,7 +144,7 @@ Add circuit composition and inversion when an algorithm first needs them, not be
 
 ## 10. Milestone 7 — Performance
 
-Establish repeatable benchmarks and profile real bottlenecks. Investigate memory layout and CPU parallelism when warranted; treat SIMD, GPU and alternative precision as experiments.
+`just bench` is a first comparison with Qiskit (`DEC-017`). Establish repeatable benchmarks and profile real bottlenecks. Investigate memory layout and CPU parallelism when warranted; treat SIMD, GPU and alternative precision as experiments.
 
 **Acceptance:** a documented method, reproducible data and at least one decision justified by evidence.
 
