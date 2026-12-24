@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "parity", "vite.config.ts"]
+  "include": ["src", "tests", "parity", "e2e", "*.config.ts"]
 }

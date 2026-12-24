@@ -79,7 +79,7 @@ R1 to R14 and R16 are as requested; R15 was never used. R17 records the separate
 - D7: Chose the standard library's sine and cosine over a shared `libm` crate. Native and WebAssembly builds can differ in the last bit of an amplitude, but that changes a seeded count only if a draw lands in a gap of about 1e-16, which does not justify a dependency.
 - D8: Chose to port display formatting (angles, kets, factored form) to TypeScript over moving it into Rust, which would rewrite working Python for a small amount of string code. The text may differ from Python in small ways; the numbers come from the shared core, and the generated Python is checked by running it.
 - D9: Chose SVG for the circuit and Canvas for the evolution view over SVG for both. At the R14 limit the evolution view has about 1,600 discs and up to 3,000 ribbons, and updating that many SVG nodes on each drag event puts R10 at risk. The step table gives the selected step's values as text for screen readers.
-- D10: Chose few front-end dependencies: `useReducer` for state and history, pointer events for dragging (HTML drag-and-drop lacks touch support), plain CSS and fonts bundled with the site. Tools are npm, Biome, Vitest and Playwright.
+- D10: Chose few front-end dependencies: `useReducer` for state and history, pointer events for dragging (HTML drag-and-drop lacks touch support), plain CSS and fonts bundled with the site. Tools are npm, Biome and Vitest. Browser tests are Gherkin features run by Cucumber.js, with Playwright driving the browser.
 - D11: Chose `wasm-bindgen`, with its CLI pinned to the crate version, over the prototype's hand-written memory interface, which has no error messages or types.
 
 ## Design

@@ -72,8 +72,8 @@ These scope Milestone 5 and come before S1.
   - **Done when:** `just web` passes, including parity for all six examples.
 
 - [ ] S5: Circuit editor (KET-5.5). Satisfies R1 to R5 and R14.
-  - **Changes:** Playwright, added here because there is no page to test earlier; palette, SVG circuit, gate inspector and toolbar; pointer drag, click-to-place and keyboard control.
-  - **Tests (Playwright):** build a Bell circuit by dragging, and again with the keyboard alone; move a gate; drag one off the circuit to delete it.
+  - **Changes:** Cucumber and Playwright, added here because there is no page to test earlier; palette, SVG circuit, gate inspector and toolbar; pointer drag, click-to-place and keyboard control.
+  - **Tests (Gherkin features in `web/e2e`):** build a Bell circuit by dragging, by clicking and with the keyboard alone; move a gate; drag one off the circuit to delete it; add a control; drag an angle and undo it; load an example.
   - **Done when:** `just web` passes and the user has tried the editor in `just web-dev`.
 
 - [ ] S6: State evolution (KET-5.6). Satisfies R6 to R8.
@@ -83,7 +83,7 @@ These scope Milestone 5 and come before S1.
 
 - [ ] S7: Step panels, sampling and acceptance (KET-5.7). Satisfies R9, R10, R12 and R13, and the milestone acceptance.
   - **Changes:** probabilities and amplitudes table, ket and operator text, Bloch vectors, counts, and Python code with a copy button.
-  - **Tests (Playwright):** from an empty page, build Bell, step through it and match the amplitudes to values from `circuit.run_steps()`; the copied text equals the generated Python.
+  - **Tests (Gherkin):** from an empty page, build Bell, step through it and match the amplitudes to values from `circuit.run_steps()`; the copied text equals the generated Python.
   - **Performance:** measure an angle drag at 5 qubits and 48 gates, from input event to painted frame. Record the result and the machine in `log.md`. It is not a CI gate, because shared runners are too noisy.
   - **Docs:** a short README mention with a screenshot, a "Circuit builder" section in `docs/usage.md`, final `docs/ARCHITECTURE.md` wording, and Milestone 5 marked done in `docs/dev/ROADMAP.md`.
   - **Done when:** `just check` and CI pass, the drag is under 50 ms or the miss has been reported to the user, and follow-ups are in the backlog.
