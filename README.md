@@ -10,7 +10,8 @@ Requires [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](
 
 ```sh
 just setup
-uv run python examples/bell/bell.py
+just examples   # run every example
+just tutorial   # open the tutorial notebook
 ```
 
 ## Quickstart
@@ -28,6 +29,18 @@ q0: ─H──●─
         │
 q1: ────⊕─
 ```
+
+## Plots
+
+`circuit.plot(...)` draws the input state, the circuit, the output state and sampled counts. Bar length is probability and colour is phase. Here a GHZ circuit starts from `|101⟩`:
+
+![GHZ circuit with its input state, output state and sample counts](examples/ghz/ghz_overview.png)
+
+With `explain=True` it adds each step's matrices and states:
+
+![Bell circuit with its states, counts and step-by-step explanation](examples/bell/bell_run.png)
+
+The [examples](examples/) produce these, and `just tutorial` opens an interactive notebook.
 
 ## How it works
 

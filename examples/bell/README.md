@@ -1,9 +1,8 @@
 # Bell state
 
-`bell.py` builds a Bell pair with a Hadamard and a CNOT, prints the circuit diagram, the amplitudes and a step-by-step explanation, and writes four figures next to the script. The figures need the plotting extra:
+`bell.py` builds a Bell pair with a Hadamard and a CNOT, prints the circuit diagram, the amplitudes and a step-by-step explanation, and writes four figures next to the script. After `just setup`:
 
 ```bash
-uv sync --extra plot   # or: pip install 'ketforge[plot]'
 uv run python examples/bell/bell.py
 ```
 

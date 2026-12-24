@@ -28,7 +28,7 @@ Each step stops for review. Code steps write tests first and get them agreed.
   - Running examples rewrites committed figures; confirm the tree stays clean or note which files differ by platform.
   - Done when: `just check` and `just examples` pass locally, and both also pass in a clean clone on 3.11. CI is confirmed after a push, which needs your go-ahead.
 
-- [ ] S4: Restructure docs. Satisfies R8.
+- [x] S4: Restructure docs. Satisfies R8.
   - `git mv` `DECISIONS.md`, `BACKLOG.md` and `IMPLEMENTATION_PLAN.md` (as `ROADMAP.md`) into `docs/dev/`.
   - Merge `LAYERS.md` into `ARCHITECTURE.md` as in Design and delete it. Fix §4.3: `Gate` stores both matrix and kind (`DEC-010` D1).
   - New `docs/README.md`, `docs/usage.md` (from the README reference), `CONTRIBUTING.md`.

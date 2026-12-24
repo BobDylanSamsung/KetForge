@@ -1,8 +1,6 @@
 """Bell state from a Hadamard and a CNOT.
 
-Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png next to this script.
-The figures need the plotting extra: pip install 'ketforge[plot]'.
-"""
+Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png next to this script."""
 
 from pathlib import Path
 

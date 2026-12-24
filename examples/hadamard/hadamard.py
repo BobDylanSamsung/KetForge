@@ -1,8 +1,7 @@
 """Hadamard circuits and the state vector they produce.
 
 Also writes hadamard_run.png, the three-qubit circuit run from
-(|000> + i|111>)/sqrt(2) with its explanation. The figure needs the plotting extra:
-pip install 'ketforge[plot]'.
+(|000> + i|111>)/sqrt(2) with its explanation.
 """
 
 from pathlib import Path

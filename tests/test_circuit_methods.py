@@ -66,13 +66,15 @@ def test_import_and_explain_do_not_load_matplotlib() -> None:
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
-def test_plot_methods_without_matplotlib_name_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_plot_methods_without_matplotlib_say_how_to_install_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setitem(sys.modules, "matplotlib", None)
     monkeypatch.setitem(sys.modules, "matplotlib.axes", None)
     monkeypatch.delitem(sys.modules, "ketforge.plot")
     monkeypatch.delattr(ketforge, "plot")
 
-    with pytest.raises(ImportError, match=r"ketforge\[plot\]"):
+    with pytest.raises(ImportError, match="pip install matplotlib"):
         Circuit(1).h(0).plot_circuit()
 
 
