@@ -4,7 +4,7 @@ How KetForge works, from the overview down to the internals; stop wherever you h
 
 ## 1. Overview
 
-KetForge is an educational quantum-circuit state-vector simulator: a Rust core that does the numerical work, used through Python. It is a project for learning and a public portfolio, not a production quantum-computing service.
+KetForge is an educational quantum-circuit state-vector simulator: a Rust core that does the numerical work, used through Python. A browser circuit builder that runs the same core is in development. It is a project for learning and a public portfolio, not a production quantum-computing service.
 
 ```mermaid
 flowchart TB
@@ -12,6 +12,10 @@ flowchart TB
     B --> C["crates/ketforge-core<br/>Rust simulator"]
     C --> B
     B --> P
+    W["web/<br/>browser circuit builder"] --> A["crates/ketforge-wasm<br/>WebAssembly bindings"]
+    A --> C
+    C --> A
+    A --> W
     T["tests/<br/>analytical, NumPy and Qiskit checks"] -. validate .-> P
 ```
 
@@ -20,8 +24,10 @@ flowchart TB
 | Rust core | Computes all the quantum mechanics: gates, validation, state vectors, probabilities, sampling |
 | PyO3 bindings | Translates between Python objects and the core |
 | Python package | What you import; also draws, explains and plots circuits |
+| WebAssembly bindings | Translate between JavaScript values and the core |
+| Web app | A static page, so far only a shell that loads the core |
 
-Rust gives direct, predictable control over a large amplitude array; Python gives a readable interface with NumPy and plotting. Both run in one process: the layers are code boundaries, not services, and there is no serialisation between them. Dependencies point one way, so the core knows nothing about Python.
+Rust gives direct, predictable control over a large amplitude array; Python gives a readable interface with NumPy and plotting. Each front end runs in one process with the core: the layers are code boundaries, not services, and there is no serialisation between them. Dependencies point one way, so the core knows nothing about Python or the browser.
 
 ## 2. How a circuit runs
 
@@ -94,9 +100,19 @@ Builds the `ketforge._ketforge` extension module. It owns the Python-facing `Cir
 
 Presentation code may do maths such as `np.kron` and `|a|²`, but never applies gates to states. `explain` builds the full-system operator itself because the tensor product is what it teaches, which also makes it an independent check on the kernel. matplotlib is optional and imported only when you plot.
 
-### 4.4 Verification
+### 4.4 WebAssembly bindings (`crates/ketforge-wasm`)
 
-Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds.
+Compiled for `wasm32-unknown-unknown`; `wasm-bindgen` then writes the JavaScript and TypeScript wrappers into `web/src/wasm`, which is not committed. `Circuit.runSteps()` returns a `Run`, which holds the state at every step and answers each question from it: amplitudes, Bloch vectors, amplitude flows and samples. Results are flat typed arrays, copied out of WebAssembly memory. Core errors become JavaScript `Error`s with the same text.
+
+Sampling uses the same ChaCha8 generator as the Python bindings and always takes a seed. Like them, this layer holds no numerical algorithms.
+
+### 4.5 Web app (`web/`)
+
+React and TypeScript, built by Vite into static files in `web/dist`. The page loads the WebAssembly module before rendering. Browsers do not load modules from `file://`, so the files need a static host.
+
+### 4.6 Verification
+
+Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds. Vitest checks the WebAssembly bindings by running the real module in Node.
 
 ## 5. Invariants
 

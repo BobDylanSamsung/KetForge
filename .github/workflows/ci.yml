@@ -43,3 +43,24 @@ jobs:
       - run: uv run pytest
       - if: matrix.python-version == '3.14'
         run: uvx --from rust-just just examples
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      # Building the wasm-bindgen CLI is the slowest step.
+      - uses: actions/cache@v4
+        with:
+          path: target/tools
+          key: wasm-tools-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+      - run: uvx --from rust-just just web

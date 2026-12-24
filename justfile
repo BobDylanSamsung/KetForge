@@ -19,8 +19,31 @@ python: setup
     uv run mypy
     uv run pytest
 
+# Install web deps and the wasm-bindgen CLI matching Cargo.lock
+web-setup:
+    npm --prefix web ci
+    cargo install --quiet --locked --root target/tools wasm-bindgen-cli --version "$(cargo pkgid wasm-bindgen | sed 's/.*@//')"
+
+# Compile the core to WebAssembly for the web app
+_wasm: web-setup
+    cargo build --release --target wasm32-unknown-unknown -p ketforge-wasm
+    target/tools/bin/wasm-bindgen --target web --out-dir web/src/wasm target/wasm32-unknown-unknown/release/ketforge_wasm.wasm
+
+# Build the static site into web/dist
+web-build: _wasm
+    npm --prefix web run build
+
+# Serve the web app locally, reloading on changes
+web-dev: _wasm
+    npm --prefix web run dev
+
+# Web checks
+web: web-build
+    npm --prefix web run lint
+    npm --prefix web test
+
 # All checks
-check: rust python
+check: rust python web
 
 # Run every example and the tutorial, rewriting their figures
 examples: setup
@@ -35,3 +58,4 @@ fix:
     cargo fmt --all
     uv run ruff format
     uv run ruff check --fix
+    npm --prefix web run fix

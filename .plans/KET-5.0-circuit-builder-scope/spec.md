@@ -93,8 +93,8 @@ R1 to R14 and R16 are as requested; R15 was never used. R17 records the separate
 
 **`ketforge-wasm`.** Core error text becomes a JavaScript error. It is always seeded, so it needs no operating-system randomness.
 
-- `Circuit`: `new(n)`, `gate(name, target, controls, theta?)`, `swap(a, b)`, `run_steps() -> Run`.
-- `Run`: `amplitudes(step)`, `bloch(step)` and `amplitude_flows(step)` as flat `Float64Array`s, and `sample(shots, seed)`.
+- `Circuit`: `new(n)`, `gate(name, target, controls, theta?)`, `swap(a, b)`, `runSteps() -> Run`.
+- `Run`: `amplitudes(step)`, `bloch(step)` and `amplitudeFlows(step)` as flat `Float64Array`s, and `sample(shots, seed)`, which takes the seed as a `bigint` and returns one count per basis state.
 
 **`web/`.**
 

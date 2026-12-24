@@ -7,3 +7,6 @@ __pycache__/
 .ruff_cache/
 .claude/lessons.md
 __marimo__/
+/web/node_modules/
+/web/dist/
+/web/src/wasm/

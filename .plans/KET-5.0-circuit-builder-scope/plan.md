@@ -46,15 +46,15 @@ These scope Milestone 5 and come before S1.
   - **Gotcha:** use `libm` in `gate.rs` only. The tests' own `sin_cos` stays, as an independent check at `1e-12`.
   - **Done when:** `just check` passes and `cargo tree -p ketforge-core` shows no WebAssembly, PyO3 or UI crates.
 
-- [ ] S3: WebAssembly bindings and web toolchain (KET-5.3). Satisfies R11 and R16.
+- [x] S3: WebAssembly bindings and web toolchain (KET-5.3). Satisfies R11 and R16.
   - **Changes:**
     - `crates/ketforge-wasm`, with the API in the spec.
     - `rust-toolchain.toml`: the `wasm32-unknown-unknown` target.
-    - `web/` scaffold: Vite, React, TypeScript, Biome, Vitest, Playwright.
+    - `web/` scaffold: Vite, React, TypeScript, Biome, Vitest.
     - `.gitignore`: `web/src/wasm/`, `web/dist/`, `web/node_modules/`.
   - **`justfile`:** `web-setup`, `web-build` (the one documented build command), `web-dev`, and `web` (all web checks, added to `check`).
-  - **CI:** one new `web` job that builds and tests, with Python 3.14 for the parity check in S4. The existing Python jobs stay free of Node.
-  - **Tests (Vitest on the real module):** a Bell run returns the expected amplitudes; a core error arrives as a JavaScript error with its message; an unknown gate name is rejected.
+  - **CI:** one new `web` job that builds and tests. The existing Python jobs stay free of Node.
+  - **Tests (Vitest on the real module):** amplitudes, Bloch vectors and flows arrive in the documented layout for the requested step; a core error arrives as a JavaScript error with its message; an unknown gate, a missing angle and a step past the end are rejected.
   - **Docs:** short `crates/ketforge-wasm/README.md` and `web/README.md`; `CONTRIBUTING.md` setup, commands and layout; `docs/ARCHITECTURE.md` §1 diagram and layer table, plus a new §4 subsection.
   - **Gotchas:** the `wasm-bindgen` CLI and crate versions must match exactly. Node.js must be installed first.
   - **Done when:** `just web-build` produces `web/dist` and `just check` passes.
@@ -70,10 +70,11 @@ These scope Milestone 5 and come before S1.
     - Undo and redo restore the circuit, and an angle drag is one undo entry.
     - The core never rejects a circuit reached by random edits.
   - **Gotcha:** the core reports `phase(π/2)` and `phase(π/4)` as S and T, while the page keeps the P the user placed. Leave these two out of the factored-form fixtures.
+  - **CI:** add Python 3.14 to the `web` job for the parity check.
   - **Done when:** `just web` passes, including parity for all six examples.
 
 - [ ] S5: Circuit editor (KET-5.5). Satisfies R1 to R5 and R14.
-  - **Changes:** palette, SVG circuit, gate inspector and toolbar; pointer drag, click-to-place and keyboard control.
+  - **Changes:** Playwright, added here because there is no page to test earlier; palette, SVG circuit, gate inspector and toolbar; pointer drag, click-to-place and keyboard control.
   - **Tests (Playwright):** build a Bell circuit by dragging, and again with the keyboard alone; move a gate; drag one off the circuit to delete it.
   - **Done when:** `just web` passes and the user has tried the editor in `just web-dev`.
 
