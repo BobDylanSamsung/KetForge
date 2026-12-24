@@ -14,7 +14,7 @@ Each step stops for review. Code steps write tests first and get them agreed.
   - `seed=-1` keeps `OverflowError` (`DEC-009` D6).
   - Done when: `just check` passes.
 
-- [ ] S2: marimo tutorial. Satisfies R7.
+- [x] S2: marimo tutorial. Satisfies R7.
   - `examples/tutorial/tutorial.py`: circuit and diagram, run and amplitudes, sampling, `explain`, plots, custom gate, initial state. Fixed seeds.
   - `pyproject.toml`: `marimo` in the dev group (update `uv.lock`); exclude notebook-specific lint noise only if ruff needs it.
   - `justfile`: `tutorial` recipe (`uv run marimo edit examples/tutorial/tutorial.py`).
@@ -23,10 +23,10 @@ Each step stops for review. Code steps write tests first and get them agreed.
 - [ ] S3: Install and CI. Satisfies R6.
   - `pyproject.toml`: `readme`, `[project.urls]`.
   - `justfile`: standalone `examples` recipe running all example scripts and the tutorial. Not part of `setup` or `check`.
-  - `.github/workflows/ci.yml`: test matrix 3.10 and 3.14; run the example scripts and tutorial once, on one version.
-  - Check once by hand that `just examples` works on 3.10.
+  - `.github/workflows/ci.yml`: test matrix 3.11 and 3.14; run the example scripts and tutorial once, on one version.
+  - Check once by hand that `just examples` works on 3.11.
   - Running examples rewrites committed figures; confirm the tree stays clean or note which files differ by platform.
-  - Done when: `just check` and `just examples` pass locally, and both also pass in a clean clone on 3.10. CI is confirmed after a push, which needs your go-ahead.
+  - Done when: `just check` and `just examples` pass locally, and both also pass in a clean clone on 3.11. CI is confirmed after a push, which needs your go-ahead.
 
 - [ ] S4: Restructure docs. Satisfies R8.
   - `git mv` `DECISIONS.md`, `BACKLOG.md` and `IMPLEMENTATION_PLAN.md` (as `ROADMAP.md`) into `docs/dev/`.

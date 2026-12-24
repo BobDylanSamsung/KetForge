@@ -23,6 +23,10 @@ jobs:
 
   python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -30,9 +34,12 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+          python-version: ${{ matrix.python-version }}
       - run: uv sync
       - run: uv run maturin develop
       - run: uv run ruff format --check
       - run: uv run ruff check
       - run: uv run mypy
       - run: uv run pytest
+      - if: matrix.python-version == '3.14'
+        run: uvx --from rust-just just examples

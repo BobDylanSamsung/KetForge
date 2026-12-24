@@ -31,7 +31,7 @@ def _(mo):
 
 @app.cell
 def _(Circuit, mo):
-    bell = Circuit(2).rx(1, 0.5, controls=[0]).h(0).cx(0, 1)
+    bell = Circuit(2).h(0).cx(0, 1)
     mo.plain_text(str(bell))
     return (bell,)
 
