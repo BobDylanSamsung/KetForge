@@ -37,10 +37,11 @@ web-build: _wasm
 web-dev: _wasm
     npm --prefix web run dev
 
-# Web checks
-web: web-build
+# Web checks, including running the generated Python
+web: web-build setup
     npm --prefix web run lint
     npm --prefix web test
+    uv run pytest web/parity
 
 # All checks
 check: rust python web

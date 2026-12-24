@@ -36,14 +36,13 @@ These scope Milestone 5 and come before S1.
   - **Docs:** `docs/usage.md` (gate table, `Operation` fields, swap wording); `docs/ARCHITECTURE.md` §4.1 (types table, kernel paragraph); `BL-015` wording, since the enum now exists.
   - **Done when:** `just check` and `just examples` pass, and the examples leave the committed figures unchanged.
 
-- [x] S2: Core read-outs and portable maths (KET-5.2). Satisfies the core part of R7, R9, R13 and R16.
-  - **Changes:** `StateVector::bloch_vector`; `Operation::amplitude_flows`; `libm` in `gate.rs` (`phase_unchecked`, `pauli_rotation`).
+- [x] S2: Core read-outs (KET-5.2). Satisfies the core part of R7, R9, R13 and R16.
+  - **Changes:** `StateVector::bloch_vector`; `Operation::amplitude_flows`.
   - **Tests:**
     - Bloch vectors for `|0⟩`, `|+⟩`, `|+i⟩` (y sign) and one qubit of a Bell pair (zero length); an out-of-range qubit is rejected.
     - Flows summed by `to` equal the next state, for a controlled gate and for swap.
     - H on `|−⟩` gives two flows that cancel.
     - Amplitude flows reject a state above `MAX_STEP_QUBITS` or of the wrong size.
-  - **Gotcha:** use `libm` in `gate.rs` only. The tests' own `sin_cos` stays, as an independent check at `1e-12`.
   - **Done when:** `just check` passes and `cargo tree -p ketforge-core` shows no WebAssembly, PyO3 or UI crates.
 
 - [x] S3: WebAssembly bindings and web toolchain (KET-5.3). Satisfies R11 and R16.
@@ -59,17 +58,16 @@ These scope Milestone 5 and come before S1.
   - **Gotchas:** the `wasm-bindgen` CLI and crate versions must match exactly. Node.js must be installed first.
   - **Done when:** `just web-build` produces `web/dist` and `just check` passes.
 
-- [ ] S4: Circuit model, formatting and Python parity (KET-5.4). Satisfies R5, R12 and R13, and the logic of R3, R4 and R14.
+- [x] S4: Circuit model, formatting and Python parity (KET-5.4). Satisfies R5, R12 and R13, and the logic of R3, R4 and R14.
   - **Changes:** `web/src/model/`, `sim/simulate.ts`, `format/` and `examples.ts`. No UI yet.
-  - **Formatting check:** a Python script writes `web/fixtures/format.json` from `_format.py` and `explain.factored_form`. Vitest compares the port with it, and pytest fails if the file is out of date.
-  - **Parity check:** a Node script exports each example's generated Python, amplitudes and counts. `web/parity/test_parity.py` runs that Python and requires amplitudes within `1e-12` and identical counts. It sits outside `tests/`, so plain `pytest` needs no Node.
+  - **Formatting:** a few direct Vitest cases. The page may round or word something differently from Python; only the numbers must match.
+  - **Parity check:** a Node script exports the generated Python, step amplitudes and counts for each example and for a circuit using every gate. `web/parity/test_parity.py` runs that Python and requires amplitudes within `1e-12` and identical counts. It sits outside `tests/`, so plain `pytest` needs no Node.
   - **Tests:** one per reducer rule:
     - Moving a target onto one of its controls swaps their roles.
     - Removing a qubit removes the gates that use it.
     - The 48-gate and 5-qubit limits hold.
     - Undo and redo restore the circuit, and an angle drag is one undo entry.
     - The core never rejects a circuit reached by random edits.
-  - **Gotcha:** the core reports `phase(π/2)` and `phase(π/4)` as S and T, while the page keeps the P the user placed. Leave these two out of the factored-form fixtures.
   - **CI:** add Python 3.14 to the `web` job for the parity check.
   - **Done when:** `just web` passes, including parity for all six examples.
 

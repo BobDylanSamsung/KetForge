@@ -121,7 +121,7 @@ Work packages KET-5.1 to KET-5.7. Requirements and design in `.plans/KET-5.0-cir
 | Package | Scope | Acceptance |
 |---|---|---|
 | KET-5.1 Native swap | Swap as one core operation; `Operation.targets` replaces `target` | Swap is one column in diagrams and one step in `explain` |
-| KET-5.2 Core read-outs | Bloch vectors, amplitude flows, portable sine and cosine | Flows sum to the next state |
+| KET-5.2 Core read-outs | Bloch vectors, amplitude flows | Flows sum to the next state |
 | KET-5.3 WebAssembly bindings | `crates/ketforge-wasm`, the `web/` toolchain, `just web-build` and a CI job | The page's build runs the real core |
 | KET-5.4 Circuit model | Editing rules, formatting, generated Python and examples, without UI | Every example matches Python: state within `1e-12`, identical seeded counts |
 | KET-5.5 Circuit editor | Palette, wires, gate inspector; drag, click and keyboard | A Bell circuit can be built by dragging or by keyboard alone |

@@ -47,7 +47,7 @@ testpaths = ["tests"]
 
 [tool.mypy]
 strict = true
-files = ["python", "tests"]
+files = ["python", "tests", "web/parity"]
 
 [tool.ruff.lint.per-file-ignores]
 # A marimo cell displays its last expression.

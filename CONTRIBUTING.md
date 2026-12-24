@@ -14,7 +14,7 @@ just setup      # install dependencies and build the extension
 just check      # all Rust, Python and web checks
 just rust       # fmt, clippy, cargo test
 just python     # build, ruff, mypy, pytest
-just web        # build, Biome, Vitest
+just web        # build, Biome, Vitest, Python parity
 just web-build  # build the static site into web/dist
 just web-dev    # serve the web app locally
 just fix        # apply formatting and lint fixes

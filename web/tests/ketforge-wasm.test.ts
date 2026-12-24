@@ -1,13 +1,8 @@
-import { readFileSync } from "node:fs";
-import { beforeAll, expect, test } from "vitest";
-import { Circuit, initSync } from "../src/wasm/ketforge_wasm.js";
+import { expect, test } from "vitest";
+import { Circuit } from "../src/wasm/ketforge_wasm.js";
+import "./load-core.ts";
 
 const NONE = Uint32Array.of();
-
-beforeAll(() => {
-  const path = new URL("../src/wasm/ketforge_wasm_bg.wasm", import.meta.url);
-  initSync({ module: readFileSync(path) });
-});
 
 function expectClose(actual: Float64Array, expected: number[]) {
   expect(actual).toHaveLength(expected.length);

@@ -79,8 +79,6 @@ One kernel applies every gate. For target qubit `k` it updates each pair of ampl
 
 Two read-outs describe a state without changing it. `StateVector::bloch_vector` gives one qubit's Bloch vector. `Operation::amplitude_flows` splits a step into the amplitude carried from each basis state to each other one, by running the same kernels on one basis state at a time. That costs one kernel run per occupied basis state, so it is separate from `Circuit::run_steps` and has the same qubit limit.
 
-Gate angles go through `libm` rather than the platform's sine and cosine, which can differ in the last bit between builds.
-
 ### 4.2 PyO3 bindings (`crates/ketforge-py`)
 
 Builds the `ketforge._ketforge` extension module. It owns the Python-facing `Circuit` and `StateVector`, which wrap the core types, and `Operation`, a read-only record of one operation. It converts arguments and results, maps core errors to exceptions, releases the GIL and chooses the sampling seed. It holds no numerical algorithms.
@@ -110,9 +108,16 @@ Sampling uses the same ChaCha8 generator as the Python bindings and always takes
 
 React and TypeScript, built by Vite into static files in `web/dist`. The page loads the WebAssembly module before rendering. Browsers do not load modules from `file://`, so the files need a static host.
 
+| Module | Does |
+|---|---|
+| `model/` | The circuit being edited, the rules for changing it, and undo |
+| `sim/simulate.ts` | The only caller of the core: turns a circuit into states, Bloch vectors, flows and counts |
+| `format/` | Writes angles, kets, operators and the equivalent Python code |
+| `examples.ts` | The built-in circuits |
+
 ### 4.6 Verification
 
-Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds. Vitest checks the WebAssembly bindings by running the real module in Node.
+Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds. Vitest checks the WebAssembly bindings by running the real module in Node. `web/parity` runs the Python code that the web app generates and requires the same state at every step and the same seeded counts.
 
 ## 5. Invariants
 
