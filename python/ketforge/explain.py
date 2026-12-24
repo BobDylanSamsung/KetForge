@@ -27,6 +27,8 @@ MAX_OPERATOR_QUBITS = 4
 
 _ZERO = "|0⟩⟨0|"
 _ONE = "|1⟩⟨1|"
+# |row⟩⟨col| on the higher target with |col⟩⟨row| on the lower: the four terms of a swap.
+_SWAP_TERMS = ((0, 0), (1, 1), (0, 1), (1, 0))
 _IDENTITY = np.eye(2, dtype=np.complex128)
 _ONE_PROJECTOR = np.diag([0, 1]).astype(np.complex128)
 _KEY_WIDTH = 10
@@ -105,8 +107,16 @@ def operator(operation: Operation, n_qubits: int) -> npt.NDArray[np.complex128]:
             product = np.kron(product, factors.get(qubit, _IDENTITY)).astype(np.complex128)
         return product
 
+    if operation.name == "swap":
+        low, high = sorted(operation.targets)
+        total = np.zeros((2**n_qubits, 2**n_qubits), dtype=np.complex128)
+        for row, col in _SWAP_TERMS:
+            total += kron({high: _outer(row, col), low: _outer(col, row)})
+        return total
+
+    (target,) = operation.targets
     on_controls = {control: _ONE_PROJECTOR for control in operation.controls}
-    gate = kron({**on_controls, operation.target: operation.matrix})
+    gate = kron({**on_controls, target: operation.matrix})
     if not operation.controls:
         return gate
     return np.eye(2**n_qubits, dtype=np.complex128) - kron(on_controls) + gate
@@ -125,8 +135,15 @@ def factored_form(operation: Operation, n_qubits: int, *, label: str | None = No
     def product(factors: dict[int, str]) -> str:
         return " ⊗ ".join(factors.get(q, "I") for q in reversed(range(n_qubits)))
 
+    if operation.name == "swap":
+        low, high = sorted(operation.targets)
+        return " + ".join(
+            product({high: f"|{row}⟩⟨{col}|", low: f"|{col}⟩⟨{row}|"}) for row, col in _SWAP_TERMS
+        )
+
+    (target,) = operation.targets
     ones = {control: _ONE for control in operation.controls}
-    with_gate = product({**ones, operation.target: gate})
+    with_gate = product({**ones, target: gate})
     match len(operation.controls):
         case 0:
             return with_gate
@@ -160,20 +177,30 @@ def explain(
     return Explanation(steps, decimals)
 
 
+def _outer(row: int, col: int) -> npt.NDArray[np.complex128]:
+    matrix = np.zeros((2, 2), dtype=np.complex128)
+    matrix[row, col] = 1
+    return matrix
+
+
 def _call(operation: Operation, label: str) -> str:
     match operation.name:
         case "custom":
-            arguments = [label, str(operation.target)]
+            arguments = [label, *map(str, operation.targets)]
             method = "add_gate"
         case method:
-            arguments = [str(operation.target), *map(format_angle, operation.params)]
+            arguments = [*map(str, operation.targets), *map(format_angle, operation.params)]
     if operation.controls:
         arguments.append(f"controls={list(operation.controls)}")
     return f"{method}({', '.join(arguments)})"
 
 
 def _description(operation: Operation, label: str) -> str:
-    text = f"{label} on qubit {operation.target}"
+    match operation.targets:
+        case [target]:
+            text = f"{label} on qubit {target}"
+        case targets:
+            text = f"{label} on qubits {' and '.join(map(str, targets))}"
     match len(operation.controls):
         case 0:
             return text

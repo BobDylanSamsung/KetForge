@@ -1,0 +1,13 @@
+[package]
+name = "ketforge-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ketforge-core = { path = "../ketforge-core" }
+rand_chacha = "0.10"
+wasm-bindgen = "0.2.130"

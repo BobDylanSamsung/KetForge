@@ -88,7 +88,7 @@ impl GateOperation {
     }
 }
 
-fn ensure_qubit_in_range(n_qubits: usize, qubit: usize) -> Result<(), Error> {
+pub(crate) fn ensure_qubit_in_range(n_qubits: usize, qubit: usize) -> Result<(), Error> {
     if qubit >= n_qubits {
         return Err(Error::QubitOutOfRange { qubit, n_qubits });
     }

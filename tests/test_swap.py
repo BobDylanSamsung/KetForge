@@ -12,9 +12,10 @@ from tests.common import TOLERANCE
 def test_swap_matches_qiskit_for_every_pair_of_three_qubits(target1: int, target2: int) -> None:
     circuit = Circuit(3)
     reference = QuantumCircuit(3)
-    for qubit in range(3):
-        circuit.h(qubit)
-        reference.h(qubit)
+    # A different angle on each qubit, so that every swap changes the state.
+    for qubit, angle in enumerate((0.3, 0.7, 1.1)):
+        circuit.ry(qubit, angle)
+        reference.ry(angle, qubit)
 
     circuit.swap(target1, target2)
     reference.swap(target1, target2)

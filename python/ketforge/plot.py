@@ -37,6 +37,7 @@ _CHARACTER_WIDTH = 0.13
 _BOX_PADDING = 0.25
 _DOT_RADIUS = 0.1
 _TARGET_RADIUS = 0.2
+_SWAP_RADIUS = 0.13
 _BLACK = "black"
 _PHASE_COLORMAP = "twilight"
 _TWO_PI = 2 * math.pi
@@ -77,6 +78,8 @@ def plot_circuit(circuit: Circuit, ax: Axes | None = None) -> Axes:
                     ax.add_patch(Circle((x, -qubit), _DOT_RADIUS, color=_BLACK, zorder=3))
                 case "target" if cell.label == "⊕":
                     _draw_not_target(ax, x, -qubit)
+                case "target" if cell.label == "×":
+                    _draw_swap_target(ax, x, -qubit)
                 case "target":
                     _draw_gate_box(ax, x, -qubit, cell.label or "")
 
@@ -113,6 +116,13 @@ def _draw_not_target(ax: Axes, x: float, y: float) -> None:
     ax.add_patch(Circle((x, y), _TARGET_RADIUS, facecolor="white", edgecolor=_BLACK, zorder=3))
     ax.plot([x - _TARGET_RADIUS, x + _TARGET_RADIUS], [y, y], color=_BLACK, linewidth=1, zorder=4)
     ax.plot([x, x], [y - _TARGET_RADIUS, y + _TARGET_RADIUS], color=_BLACK, linewidth=1, zorder=4)
+
+
+def _draw_swap_target(ax: Axes, x: float, y: float) -> None:
+    across = [x - _SWAP_RADIUS, x + _SWAP_RADIUS]
+    for slope in (1, -1):
+        up = [y - slope * _SWAP_RADIUS, y + slope * _SWAP_RADIUS]
+        ax.plot(across, up, color=_BLACK, linewidth=1.5, zorder=4, gid="swap")
 
 
 def plot_state(state: StateVector | npt.ArrayLike, ax: Axes | None = None) -> Axes:

@@ -117,3 +117,15 @@ Choices made in the initial architecture, moved here from it.
 - D3: No Protobuf or other wire format: both languages ship together in one process, so schema evolution and conversion add work without benefit.
 - D4: One monorepo.
 - D5: Little-endian qubit order and qubit 0 rightmost, to match Qiskit, which the tests compare against.
+
+## DEC-016: Circuit builder and native swap (2026-12-24, KET-5.0)
+
+Milestone 5 adds an interactive page that runs `ketforge-core` in the browser. Later milestones shift by one. Details in `.plans/KET-5.0-circuit-builder-scope/spec.md`.
+
+- D1: `crates/ketforge-wasm` is a second binding crate beside `ketforge-py`. It converts types only and seeds ChaCha8 the same way. It uses `wasm-bindgen`, with the CLI pinned to the crate version.
+- D2: The page is React, TypeScript and Vite in `web/`, with few other dependencies. It builds to static files and needs no backend.
+- D3: Everything numerical comes from the core, including Bloch vectors and how each amplitude contributes to the next state, so there is no second simulator.
+- D4: The core records `enum Operation { Gate(GateOperation), Swap(SwapOperation) }`, and swap gets its own one-pass kernel. Python's `Operation.target` becomes `targets`, a breaking change. Supersedes `DEC-007` D4 (swap as three CNOTs).
+- D5: The core keeps the standard library's sine and cosine. Native and WebAssembly builds can differ in the last bit of an amplitude, but that changes a seeded count only if a draw lands in a gap of about 1e-16, which does not justify a shared `libm` dependency.
+- D6: Display formatting (angles, kets, factored operators) is ported to TypeScript rather than moved into Rust. Small differences in text are acceptable; the numbers come from the shared core, and the generated Python is checked by running it.
+- D7: The circuit is drawn as SVG and the state evolution on Canvas, because the evolution view can hold thousands of shapes that must redraw while an angle is dragged.

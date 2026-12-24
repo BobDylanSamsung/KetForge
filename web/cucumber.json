@@ -1,0 +1,6 @@
+{
+  "default": {
+    "paths": ["e2e/**/*.feature"],
+    "import": ["e2e/**/*.ts"]
+  }
+}

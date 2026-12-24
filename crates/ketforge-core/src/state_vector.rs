@@ -5,6 +5,7 @@ use rand_core::Rng;
 
 use crate::error::Error;
 use crate::gate::Gate;
+use crate::gate_operation::ensure_qubit_in_range;
 use crate::limits::{INPUT_TOLERANCE, check_qubit_count};
 
 /// A pure state of `n_qubits` qubits: always exactly 2^n amplitudes.
@@ -67,6 +68,24 @@ impl StateVector {
         self.amplitudes.iter().map(|x| x.norm_sqr()).collect()
     }
 
+    /// Returns the Bloch vector `[x, y, z]` of one qubit, ignoring the others.
+    ///
+    /// Its length is 1 when the qubit is unentangled and 0 when it is maximally entangled.
+    pub fn bloch_vector(&self, qubit: usize) -> Result<[f64; 3], Error> {
+        ensure_qubit_in_range(self.n_qubits, qubit)?;
+        let bit = 1usize << qubit;
+        let mut coherence = Complex64::ZERO;
+        let mut z = 0.0;
+        for (i, a0) in self.amplitudes.iter().enumerate() {
+            if i & bit == 0 {
+                let a1 = self.amplitudes[i | bit];
+                coherence += a0.conj() * a1;
+                z += a0.norm_sqr() - a1.norm_sqr();
+            }
+        }
+        Ok([2.0 * coherence.re, 2.0 * coherence.im, z])
+    }
+
     /// Measures every qubit `shots` times and returns the count of each basis index drawn.
     pub fn sample<R: Rng + ?Sized>(
         &self,
@@ -112,6 +131,11 @@ impl StateVector {
         self.amplitudes
     }
 
+    pub(crate) fn set_basis_state(&mut self, index: usize) {
+        self.amplitudes.fill(Complex64::ZERO);
+        self.amplitudes[index] = Complex64::ONE;
+    }
+
     pub(crate) fn apply_masked(&mut self, gate: &Gate, target: usize, control_mask: usize) {
         let m = &gate.matrix;
         let (m00, m01) = (m.get(0, 0), m.get(0, 1));
@@ -126,6 +150,16 @@ impl StateVector {
                 let (a0, a1) = (self.amplitudes[i], self.amplitudes[i + stride]);
                 self.amplitudes[i] = m00 * a0 + m01 * a1;
                 self.amplitudes[i + stride] = m10 * a0 + m11 * a1;
+            }
+        }
+    }
+
+    pub(crate) fn swap_qubits(&mut self, a: usize, b: usize) {
+        let (a_bit, b_bit) = (1usize << a, 1usize << b);
+        for i in 0..self.amplitudes.len() {
+            // Visit each pair once, from the index with a set and b clear.
+            if i & a_bit != 0 && i & b_bit == 0 {
+                self.amplitudes.swap(i, i ^ a_bit ^ b_bit);
             }
         }
     }

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use ketforge_core::{Gate, GateKind, GateOperation};
+use ketforge_core::{Gate, GateKind, GateOperation, UnitaryMatrix};
 use numpy::ndarray::Array2;
 use numpy::{AllowTypeChange, Complex64, PyArray1, PyArray2, PyArrayLike1, PyArrayLike2};
 use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
@@ -177,7 +177,7 @@ impl StateVector {
 struct Operation {
     name: &'static str,
     params: Vec<f64>,
-    target: usize,
+    targets: Vec<usize>,
     controls: Vec<usize>,
     matrix: Py<PyArray2<Complex64>>,
 }
@@ -186,8 +186,8 @@ struct Operation {
 impl Operation {
     fn __repr__(&self) -> String {
         format!(
-            "Operation(name='{}', params={:?}, target={}, controls={:?})",
-            self.name, self.params, self.target, self.controls
+            "Operation(name='{}', params={:?}, targets={:?}, controls={:?})",
+            self.name, self.params, self.targets, self.controls
         )
     }
 }
@@ -209,17 +209,31 @@ fn kind_name(kind: &GateKind) -> (&'static str, Vec<f64>) {
     }
 }
 
-fn to_operation(py: Python<'_>, operation: &GateOperation) -> Operation {
-    let gate = operation.gate();
-    let (name, params) = kind_name(gate.kind());
-    let matrix = gate.matrix();
-    let array = Array2::from_shape_fn((2, 2), |(row, col)| matrix.get(row, col));
-    Operation {
-        name,
-        params,
-        target: operation.target(),
-        controls: operation.controls().to_vec(),
-        matrix: PyArray2::from_owned_array(py, array).unbind(),
+fn to_array<const N: usize>(py: Python<'_>, matrix: UnitaryMatrix<N>) -> Py<PyArray2<Complex64>> {
+    let array = Array2::from_shape_fn((N, N), |(row, col)| matrix.get(row, col));
+    PyArray2::from_owned_array(py, array).unbind()
+}
+
+fn to_operation(py: Python<'_>, operation: &ketforge_core::Operation) -> Operation {
+    match operation {
+        ketforge_core::Operation::Gate(operation) => {
+            let gate = operation.gate();
+            let (name, params) = kind_name(gate.kind());
+            Operation {
+                name,
+                params,
+                targets: vec![operation.target()],
+                controls: operation.controls().to_vec(),
+                matrix: to_array(py, gate.matrix()),
+            }
+        }
+        ketforge_core::Operation::Swap(swap) => Operation {
+            name: "swap",
+            params: vec![],
+            targets: swap.targets().to_vec(),
+            controls: vec![],
+            matrix: to_array(py, swap.matrix()),
+        },
     }
 }
 
