@@ -33,10 +33,13 @@ def _rebuild(circuit: Circuit) -> Circuit:
     rebuilt = Circuit(circuit.n_qubits)
     for op in circuit.operations:
         controls = op.controls or None
-        if op.name == "custom":
-            rebuilt.add_gate(op.matrix, op.target, controls=controls)
-        else:
-            getattr(rebuilt, op.name)(op.target, *op.params, controls=controls)
+        match op.name:
+            case "custom":
+                rebuilt.add_gate(op.matrix, *op.targets, controls=controls)
+            case "swap":
+                rebuilt.swap(*op.targets)
+            case name:
+                getattr(rebuilt, name)(*op.targets, *op.params, controls=controls)
     return rebuilt
 
 
@@ -50,20 +53,30 @@ def test_operations_rebuild_the_same_circuit() -> None:
     )
 
 
+def test_swap_is_one_operation_with_a_4x4_matrix() -> None:
+    (operation,) = Circuit(3).swap(2, 0).operations
+
+    assert operation.name == "swap"
+    assert operation.targets == [2, 0]
+    np.testing.assert_array_equal(
+        operation.matrix, [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]
+    )
+
+
 def test_operation_is_read_only() -> None:
     operation = Circuit(1).h(0).operations[0]
 
     with pytest.raises(AttributeError):
-        operation.target = 0  # type: ignore[misc]
+        operation.targets = [0]  # type: ignore[misc]
 
 
 def test_n_qubits_property() -> None:
     assert Circuit(3).n_qubits == 3
 
 
-def test_repr_shows_name_params_target_and_controls() -> None:
+def test_repr_shows_name_params_targets_and_controls() -> None:
     operation = Circuit(2).phase(1, 1.5, controls=[0]).operations[0]
 
     text = repr(operation)
 
-    assert text == "Operation(name='phase', params=[1.5], target=1, controls=[0])"
+    assert text == "Operation(name='phase', params=[1.5], targets=[1], controls=[0])"

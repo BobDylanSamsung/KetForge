@@ -15,7 +15,7 @@ These scope Milestone 5 and come before S1.
 
 ## Steps
 
-- [ ] S1: Swap is one operation (KET-5.1). Satisfies R17, and R9 for swap.
+- [x] S1: Swap is one operation (KET-5.1). Satisfies R17, and R9 for swap.
   - **Core:**
     - New `operation.rs`: `Operation` and `SwapOperation`, exported from `lib.rs`.
     - `circuit.rs`: `ops: Vec<Operation>`; `swap`, `add_gate`, `run_on` and `run_steps_from` use it.

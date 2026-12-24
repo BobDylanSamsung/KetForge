@@ -90,15 +90,15 @@ def test_draw_three_qubit_circuit_with_controls_above_and_below() -> None:
     )
 
 
-def test_draw_four_qubit_circuit_records_swap_as_three_cnots() -> None:
+def test_draw_four_qubit_circuit_shows_swap_as_one_column() -> None:
     circuit = Circuit(4).h(0).h(1).cx(1, 3).s(2).rz(3, pi).ccx(3, 0, 1).swap(0, 3)
 
     assert str(circuit) == _lines(
-        "q0: ─H──────────────────●──●──⊕──●─",
-        "                        │  │  │  │",
-        "q1: ────H──●────────────⊕──┼──┼──┼─",
-        "           │            │  │  │  │",
-        "q2: ───────┼──S─────────┼──┼──┼──┼─",
-        "           │            │  │  │  │",
-        "q3: ───────⊕─────Rz(π)──●──⊕──●──⊕─",
+        "q0: ─H──────────────────●──×─",
+        "                        │  │",
+        "q1: ────H──●────────────⊕──┼─",
+        "           │            │  │",
+        "q2: ───────┼──S─────────┼──┼─",
+        "           │            │  │",
+        "q3: ───────⊕─────Rz(π)──●──×─",
     )

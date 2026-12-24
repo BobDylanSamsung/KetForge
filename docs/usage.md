@@ -22,7 +22,7 @@ circuit.run().amplitudes()  # array([0.70710678+0.j, 0.70710678+0.j])
 | `cx(control, target)`, `cz(control, target)` | Controlled X and Z |
 | `cp(control, target, theta)` | Controlled phase |
 | `ccx(control1, control2, target)` | X with two controls |
-| `swap(target1, target2)` | Swap, built from three CNOTs |
+| `swap(target1, target2)` | Swap two qubits |
 
 The named gates, angle gates and `add_gate` also take keyword-only `controls`, a sequence of qubit indices:
 
@@ -32,7 +32,7 @@ Circuit(3).h(0).h(1).x(2, controls=[0, 1])
 
 `matrix` may be anything NumPy converts to `complex128`. It must be 2×2, finite and unitary, or the call raises `ValueError` and leaves the circuit unchanged.
 
-`circuit.n_qubits` is the qubit count. `circuit.operations` lists the gates as read-only `Operation` objects with `name` (the method that rebuilds it, or `"custom"`), `params`, `target`, `controls` and `matrix`. `cx`, `cz`, `cp` and `ccx` appear as `x`, `z` and `phase` with controls, and `swap` as three `x` operations. `ketforge.__version__` is the installed version.
+`circuit.n_qubits` is the qubit count. `circuit.operations` lists the gates as read-only `Operation` objects with `name` (the method that rebuilds it, or `"custom"`), `params`, `targets`, `controls` and `matrix`. `cx`, `cz`, `cp` and `ccx` appear as `x`, `z` and `phase` with controls. `targets` is a list: one qubit for a gate, two for `swap`, whose `matrix` is 4×4. `ketforge.__version__` is the installed version.
 
 ## Running
 

@@ -31,6 +31,18 @@ def test_plot_circuit_puts_qubit_0_on_the_top_wire() -> None:
     assert list(ax.get_yticks()) == sorted(ax.get_yticks(), reverse=True)
 
 
+def test_plot_circuit_draws_swap_as_a_cross_on_each_target_without_a_gate_box() -> None:
+    ax = plot_circuit(Circuit(3).swap(0, 2))
+
+    crosses = [line for line in ax.lines if line.get_gid() == "swap"]
+    assert {float(np.mean(np.asarray(line.get_ydata(), dtype=float))) for line in crosses} == {
+        0.0,
+        -2.0,
+    }
+    assert not ax.patches
+    assert not ax.texts
+
+
 def test_plot_circuit_lists_custom_gate_matrices_in_a_legend() -> None:
     quarter_turn = np.sqrt(0.5) * np.array([[1, -1], [1, 1]])
 

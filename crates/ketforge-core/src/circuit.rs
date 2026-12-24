@@ -2,13 +2,14 @@ use crate::error::Error;
 use crate::gate::Gate;
 use crate::gate_operation::GateOperation;
 use crate::limits::{check_qubit_count, check_step_qubits};
+use crate::operation::{Operation, SwapOperation};
 use crate::state_vector::StateVector;
 
-/// An ordered list of validated gate operations.
+/// An ordered list of validated operations.
 #[derive(Debug, Clone)]
 pub struct Circuit {
     n_qubits: usize,
-    ops: Vec<GateOperation>,
+    ops: Vec<Operation>,
 }
 
 impl Circuit {
@@ -25,7 +26,7 @@ impl Circuit {
         self.n_qubits
     }
 
-    pub fn operations(&self) -> &[GateOperation] {
+    pub fn operations(&self) -> &[Operation] {
         &self.ops
     }
 
@@ -125,19 +126,17 @@ impl Circuit {
         )?)
     }
 
-    /// Appends a SWAP gate between two qubits, leaving the circuit unchanged on error.
-    /// A SWAP gate can be decomposed into 3 cx gates
+    /// Appends a swap of two qubits, leaving the circuit unchanged on error.
     pub fn swap(&mut self, target1: usize, target2: usize) -> Result<(), Error> {
-        self.cx(target1, target2)?;
-        self.cx(target2, target1)?;
-        self.cx(target1, target2)?;
+        let swap = SwapOperation::new(self.n_qubits, target1, target2)?;
+        self.ops.push(Operation::Swap(swap));
         Ok(())
     }
 
     /// Appends a gate operation for later execution, leaving the circuit unchanged on error.
     pub fn add_gate(&mut self, operation: GateOperation) -> Result<(), Error> {
         operation.validate_for(self.n_qubits)?;
-        self.ops.push(operation);
+        self.ops.push(Operation::Gate(operation));
         Ok(())
     }
 

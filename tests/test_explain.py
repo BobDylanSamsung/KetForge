@@ -96,6 +96,17 @@ def test_operator_maps_each_step_state_to_next(n_qubits: int, seed: int) -> None
         )
 
 
+def test_swap_operator_maps_the_state_before_to_the_state_after() -> None:
+    circuit = Circuit(3).ry(0, 0.3).ry(1, 0.7).ry(2, 1.1).swap(0, 2)
+
+    step = explain(circuit).steps[-1]
+
+    assert step.operator is not None
+    np.testing.assert_allclose(
+        step.operator @ np.asarray(step.before), np.asarray(step.after), atol=TOLERANCE
+    )
+
+
 @pytest.mark.parametrize(
     ("circuit", "expected"),
     [
@@ -105,6 +116,11 @@ def test_operator_maps_each_step_state_to_next(n_qubits: int, seed: int) -> None
             Circuit(3).ccx(0, 1, 2),
             "I ⊗ I ⊗ I − I ⊗ |1⟩⟨1| ⊗ |1⟩⟨1| + X ⊗ |1⟩⟨1| ⊗ |1⟩⟨1|",
             id="several-controls",
+        ),
+        pytest.param(
+            Circuit(3).swap(0, 2),
+            "|0⟩⟨0| ⊗ I ⊗ |0⟩⟨0| + |1⟩⟨1| ⊗ I ⊗ |1⟩⟨1| + |0⟩⟨1| ⊗ I ⊗ |1⟩⟨0| + |1⟩⟨0| ⊗ I ⊗ |0⟩⟨1|",
+            id="swap",
         ),
     ],
 )
@@ -161,6 +177,9 @@ def test_explanation_renders_latex() -> None:
             "Step 1: rx(1, π/2, controls=[0])",
             "Rx(π/2) on qubit 1, controlled by qubit 0",
             id="parameter-and-control",
+        ),
+        pytest.param(
+            Circuit(3).swap(2, 0), "Step 1: swap(2, 0)", "SWAP on qubits 2 and 0", id="swap"
         ),
         pytest.param(
             Circuit(1).add_gate(np.eye(2), 0),

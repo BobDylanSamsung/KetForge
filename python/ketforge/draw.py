@@ -27,6 +27,7 @@ _WIRE = "─"
 _CONTROL = "●"
 _CROSS = "┼"
 _CONNECTOR = "│"
+_SWAP = "×"
 _PREFIX_WIDTH = len("q0: ")
 
 _GATE_LABELS = {
@@ -40,6 +41,7 @@ _GATE_LABELS = {
     "rx": "Rx",
     "ry": "Ry",
     "rz": "Rz",
+    "swap": "SWAP",
 }
 
 
@@ -65,11 +67,11 @@ def layout(circuit: Circuit) -> Layout:
     columns = []
     for operation in circuit.operations:
         label = _target_label(operation, legend)
-        involved = [operation.target, *operation.controls]
+        involved = [*operation.targets, *operation.controls]
         first, last = min(involved), max(involved)
         column = []
         for qubit in range(circuit.n_qubits):
-            if qubit == operation.target:
+            if qubit in operation.targets:
                 column.append(Cell("target", label))
             elif qubit in operation.controls:
                 column.append(Cell("control"))
@@ -110,9 +112,13 @@ def gate_label(operation: Operation, legend: list[tuple[str, npt.NDArray[np.comp
 def _target_label(
     operation: Operation, legend: list[tuple[str, npt.NDArray[np.complex128]]]
 ) -> str:
-    if operation.name == "x" and operation.controls:
-        return "⊕"
-    return gate_label(operation, legend)
+    match operation.name:
+        case "swap":
+            return _SWAP
+        case "x" if operation.controls:
+            return "⊕"
+        case _:
+            return gate_label(operation, legend)
 
 
 def _custom_label(

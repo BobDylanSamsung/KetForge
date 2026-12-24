@@ -62,12 +62,14 @@ The only place that applies gates. It has no PyO3 or NumPy types, so the compile
 | `UnitaryMatrix<N>` | A matrix that can only be built by passing the finiteness and unitarity checks |
 | `Gate` | A 2×2 matrix and a `GateKind` naming how it was specified; it does not know where it acts |
 | `GateOperation` | A gate, a target and zero or more controls, validated against a qubit count |
-| `Circuit` | A qubit count and a list of `GateOperation`s |
+| `SwapOperation` | Two distinct qubits to exchange, validated against a qubit count |
+| `Operation` | An enum of the two kinds of step: `Gate(GateOperation)` or `Swap(SwapOperation)` |
+| `Circuit` | A qubit count and a list of `Operation`s |
 | `StateVector` | 2^n amplitudes |
 
 Every `Gate` constructor sets both the matrix and the kind. `Gate::new` accepts any unitary 2×2 matrix, keeps it as given, and reports a named kind when it matches one within the tolerance. `==` compares matrices exactly and ignores the kind; `approx_eq` compares within the tolerance. Named gates skip the unitarity check, being unitary by construction.
 
-One kernel applies every operation. For target qubit `k` it updates each pair of amplitudes whose indices differ only in bit `k`, in place, skipping pairs unless all control bits are 1. A control mask of 0 means uncontrolled. CNOT is X with one control, controlled-phase and multi-controlled Z need no new kernel, and SWAP is three CNOTs.
+One kernel applies every gate. For target qubit `k` it updates each pair of amplitudes whose indices differ only in bit `k`, in place, skipping pairs unless all control bits are 1. A control mask of 0 means uncontrolled. CNOT is X with one control, controlled-phase and multi-controlled Z need no new kernel. SWAP has its own: it exchanges the amplitudes whose two target bits differ, in one pass and without arithmetic.
 
 ### 4.2 PyO3 bindings (`crates/ketforge-py`)
 

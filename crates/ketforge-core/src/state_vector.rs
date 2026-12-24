@@ -129,4 +129,14 @@ impl StateVector {
             }
         }
     }
+
+    pub(crate) fn swap_qubits(&mut self, a: usize, b: usize) {
+        let (a_bit, b_bit) = (1usize << a, 1usize << b);
+        for i in 0..self.amplitudes.len() {
+            // Visit each pair once, from the index with a set and b clear.
+            if i & a_bit != 0 && i & b_bit == 0 {
+                self.amplitudes.swap(i, i ^ a_bit ^ b_bit);
+            }
+        }
+    }
 }

@@ -23,7 +23,7 @@ Deferred work, grouped by the milestone that triggers it. Every entry needs an I
 
 ## Unscheduled
 
-- **BL-015: Mid-circuit measurement and feed-forward.** Trigger: an algorithm needs it. Shots can then no longer all be sampled from one final state, and `Circuit` needs an `enum Op` for the second kind of operation.
+- **BL-015: Mid-circuit measurement and feed-forward.** Trigger: an algorithm needs it. Shots can then no longer all be sampled from one final state, and `Operation` needs a variant that is not unitary, so `run`, `run_steps` and `explain` need a new design.
 - **BL-016: Noise models and density matrices.** Trigger: first need to model imperfect hardware.
 - **BL-017: Circuit interchange.** Trigger: circuits must move to or from another tool. Evaluate OpenQASM first.
 - **BL-018: Parallel CPU, SIMD, GPU, distributed or lower-precision execution.** Trigger: Milestone 7 benchmarks show a bottleneck.
