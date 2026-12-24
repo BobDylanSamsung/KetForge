@@ -36,12 +36,12 @@ Each step stops for review. Code steps write tests first and get them agreed.
   - `DEC-013`: the layout and the move (D4, D5).
   - Done when: every relative link resolves (checked by script) and `grep -r LAYERS` finds only `.plans/` and `DECISIONS.md`.
 
-- [ ] S5: README and directory READMEs. Satisfies R8, R9.
+- [x] S5: README and directory READMEs. Satisfies R8, R9.
   - README: short; embed `examples/bell/bell_circuit.svg`, `examples/bell/bell_run.png`, `examples/ghz/ghz_horizontal.png`; link to usage and architecture.
   - New `README.md` in `examples/` (index, including the tutorial), `crates/ketforge-core/`, `crates/ketforge-py/`, `tests/`. A few lines each, linking rather than restating.
   - Done when: links resolve and every README code block runs with the shown output.
 
-- [ ] S6: Release check. Satisfies R6.
+- [x] S6: Release check. Satisfies R6.
   - Follow the README from a fresh clone; run all examples and the tutorial.
   - Close the package: `log.md`, move follow-ups to the backlog, mark Milestone 4 done in `ROADMAP.md`.
   - Tag `v0.1.0` only after you say so.
