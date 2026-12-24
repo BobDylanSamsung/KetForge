@@ -71,7 +71,7 @@ These scope Milestone 5 and come before S1.
   - **CI:** add Python 3.14 to the `web` job for the parity check.
   - **Done when:** `just web` passes, including parity for all six examples.
 
-- [ ] S5: Circuit editor (KET-5.5). Satisfies R1 to R5 and R14.
+- [x] S5: Circuit editor (KET-5.5). Satisfies R1 to R5 and R14.
   - **Changes:** Cucumber and Playwright, added here because there is no page to test earlier; palette, SVG circuit, gate inspector and toolbar; pointer drag, click-to-place and keyboard control.
   - **Tests (Gherkin features in `web/e2e`):** build a Bell circuit by dragging, by clicking and with the keyboard alone; move a gate; drag one off the circuit to delete it; add a control; drag an angle and undo it; load an example.
   - **Done when:** `just web` passes and the user has tried the editor in `just web-dev`.

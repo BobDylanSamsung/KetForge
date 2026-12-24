@@ -25,7 +25,7 @@ flowchart TB
 | PyO3 bindings | Translates between Python objects and the core |
 | Python package | What you import; also draws, explains and plots circuits |
 | WebAssembly bindings | Translate between JavaScript values and the core |
-| Web app | A static page, so far only a shell that loads the core |
+| Web app | A static page for building circuits; it does not show their states yet |
 
 Rust gives direct, predictable control over a large amplitude array; Python gives a readable interface with NumPy and plotting. Each front end runs in one process with the core: the layers are code boundaries, not services, and there is no serialisation between them. Dependencies point one way, so the core knows nothing about Python or the browser.
 
@@ -114,10 +114,13 @@ React and TypeScript, built by Vite into static files in `web/dist`. The page lo
 | `sim/simulate.ts` | The only caller of the core: turns a circuit into states, Bloch vectors, flows and counts |
 | `format/` | Writes angles, kets, operators and the equivalent Python code |
 | `examples.ts` | The built-in circuits |
+| `components/` | Draws the page and turns input into edits; `layout.ts` holds the positions of columns and wires |
+
+`App.tsx` holds all state, and components only draw it and report actions. Every change goes through `edit()` in `model/`, which ignores anything the core would reject.
 
 ### 4.6 Verification
 
-Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds. Vitest checks the WebAssembly bindings by running the real module in Node. `web/parity` runs the Python code that the web app generates and requires the same state at every step and the same seeded counts.
+Rust tests in `crates/ketforge-core/tests/` run without Python. Python tests in `tests/` check the public API against analytical results, NumPy Kronecker products and Qiskit, which is a development dependency only. Amplitudes agree within `1e-12` for small circuits; sampling is tested with fixed seeds and statistical bounds. Vitest checks the WebAssembly bindings by running the real module in Node. `web/parity` runs the Python code that the web app generates and requires the same state at every step and the same seeded counts. The Gherkin features in `web/e2e` run the built page in Chromium, with Cucumber.js and Playwright.
 
 ## 5. Invariants
 

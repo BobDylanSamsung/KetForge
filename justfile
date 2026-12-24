@@ -19,9 +19,10 @@ python: setup
     uv run mypy
     uv run pytest
 
-# Install web deps and the wasm-bindgen CLI matching Cargo.lock
+# Install web deps, a test browser and the wasm-bindgen CLI matching Cargo.lock
 web-setup:
     npm --prefix web ci
+    npm --prefix web exec -- playwright install chromium-headless-shell
     cargo install --quiet --locked --root target/tools wasm-bindgen-cli --version "$(cargo pkgid wasm-bindgen | sed 's/.*@//')"
 
 # Compile the core to WebAssembly for the web app
@@ -41,6 +42,7 @@ web-dev: _wasm
 web: web-build setup
     npm --prefix web run lint
     npm --prefix web test
+    npm --prefix web run e2e
     uv run pytest web/parity
 
 # All checks

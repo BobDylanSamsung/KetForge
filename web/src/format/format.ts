@@ -38,6 +38,15 @@ export function gateLabel(name: GateName, angle?: number): string {
   return GATE_LABELS[name] + (angle === undefined ? "" : `(${formatAngle(angle)})`);
 }
 
+/** Describes an operation in words: `X on q1, controlled by q0`. */
+export function describeOperation(operation: Operation): string {
+  const list = (qubits: number[]) => qubits.map((qubit) => `q${qubit}`).join(" and ");
+  if (operation.name === "swap") return `Swap ${list(operation.targets)}`;
+  const { name, target, controls, angle } = operation;
+  const condition = controls.length === 0 ? "" : `, controlled by ${list(controls)}`;
+  return `${gateLabel(name, angle)} on q${target}${condition}`;
+}
+
 /** Writes flattened amplitudes as a sum of kets with qubit 0 rightmost: `1/√2|00⟩ + 1/√2|11⟩`. */
 export function formatKet(amplitudes: Float64Array): string {
   const length = amplitudes.length / 2;

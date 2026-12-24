@@ -23,6 +23,11 @@ export interface Circuit {
   operations: Operation[];
 }
 
+/** Every qubit an operation uses, its targets first. */
+export function qubitsOf(operation: Operation): number[] {
+  return operation.name === "swap" ? operation.targets : [operation.target, ...operation.controls];
+}
+
 const ANGLE_STEPS = 12;
 const TOLERANCE = 1e-9;
 

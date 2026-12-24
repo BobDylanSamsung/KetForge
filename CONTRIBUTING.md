@@ -4,7 +4,7 @@
 
 Install [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](https://just.systems), then run `just setup`. Python 3.11 or later is needed; uv fetches one if you have none.
 
-The web app also needs [Node.js](https://nodejs.org) 26 or later. `just web-setup` installs its dependencies and a matching `wasm-bindgen`. Nothing else needs Node except `just check` and `just fix`.
+The web app also needs [Node.js](https://nodejs.org) 26 or later. `just web-setup` installs its dependencies, a test browser and a matching `wasm-bindgen`. On Linux the browser may need system libraries: `npx playwright install-deps chromium`. Nothing else needs Node except `just check` and `just fix`.
 
 ## Commands
 
@@ -14,7 +14,7 @@ just setup      # install dependencies and build the extension
 just check      # all Rust, Python and web checks
 just rust       # fmt, clippy, cargo test
 just python     # build, ruff, mypy, pytest
-just web        # build, Biome, Vitest, Python parity
+just web        # build, Biome, Vitest, browser tests, Python parity
 just web-build  # build the static site into web/dist
 just web-dev    # serve the web app locally
 just fix        # apply formatting and lint fixes

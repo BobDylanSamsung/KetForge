@@ -66,4 +66,5 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.14"
+      - run: npx --yes playwright install-deps chromium
       - run: uvx --from rust-just just web

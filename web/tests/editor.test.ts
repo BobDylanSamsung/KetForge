@@ -42,6 +42,14 @@ test("moving a target onto one of its controls swaps their roles", () => {
   expect(circuit.operations).toEqual([cx(1, 0)]);
 });
 
+test("moving a control leaves the target where it is", () => {
+  const editor = editorWith(3, [cx(0, 1)]);
+
+  const { circuit } = edit(editor, { type: "move", from: 0, to: 0, qubit: 2, grabbed: 0 });
+
+  expect(circuit.operations).toEqual([cx(2, 1)]);
+});
+
 test("removing a qubit removes every operation that uses it", () => {
   const editor = editorWith(3, [h(0), h(2), cx(2, 0), { name: "swap", targets: [0, 2] }]);
 

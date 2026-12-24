@@ -4,10 +4,12 @@ import {
   MAX_OPERATIONS,
   MAX_QUBITS,
   type Operation,
+  qubitsOf,
 } from "./circuit.ts";
 
 const MAX_UNDO = 200;
-const MAX_ANGLE = 4;
+/** In units of π. */
+export const MAX_ANGLE = 4;
 const DEFAULT_ANGLE = 0.5;
 const ROTATIONS: readonly Tool[] = ["phase", "rx", "ry", "rz"];
 
@@ -16,8 +18,11 @@ export type Tool = GateName | "cx" | "swap";
 
 type CircuitEdit =
   | { type: "place"; tool: Tool; at: number; qubit: number }
-  /** `to` is the operation's position after the move; `qubit` is its new (first) target. */
-  | { type: "move"; from: number; to: number; qubit: number }
+  /**
+   * `to` is the operation's position after the move. The part of it on qubit `grabbed`, by default
+   * its (first) target, moves to `qubit`.
+   */
+  | { type: "move"; from: number; to: number; qubit: number; grabbed?: number }
   | { type: "toggleControl"; at: number; qubit: number }
   | { type: "setSwapPartner"; at: number; qubit: number }
   | { type: "setAngle"; at: number; angle: number }
@@ -97,8 +102,10 @@ function editCircuit(circuit: Circuit, change: CircuitEdit): Circuit | undefined
       const { from, to, qubit } = change;
       const operation = operations[from];
       if (!operation || !isIndex(to, operations.length) || !isQubit(qubit)) return undefined;
-      if (from === to && firstTarget(operation) === qubit) return undefined;
-      const moved = retarget(operation, qubit);
+      const grabbed = change.grabbed ?? firstTarget(operation);
+      if (!qubitsOf(operation).includes(grabbed)) return undefined;
+      if (from === to && grabbed === qubit) return undefined;
+      const moved = moveQubit(operation, grabbed, qubit);
       return { nQubits, operations: operations.toSpliced(from, 1).toSpliced(to, 0, moved) };
     }
     case "toggleControl": {
@@ -168,15 +175,13 @@ function firstTarget(operation: Operation): number {
   return operation.name === "swap" ? operation.targets[0] : operation.target;
 }
 
-function qubitsOf(operation: Operation): number[] {
-  return operation.name === "swap" ? operation.targets : [operation.target, ...operation.controls];
-}
-
-/** Moves the (first) target to `qubit`; if the operation already uses `qubit`, the two trade places. */
-function retarget(operation: Operation, qubit: number): Operation {
-  const old = firstTarget(operation);
-  const trade = (other: number) => (other === qubit ? old : other);
-  return operation.name === "swap"
-    ? { ...operation, targets: [qubit, trade(operation.targets[1])] }
-    : { ...operation, target: qubit, controls: operation.controls.map(trade) };
+/** Moves the part of an operation on qubit `from` to `to`, trading places with any part there. */
+function moveQubit(operation: Operation, from: number, to: number): Operation {
+  const move = (qubit: number) => (qubit === from ? to : qubit === to ? from : qubit);
+  if (operation.name === "swap") {
+    const [a, b] = operation.targets;
+    return { ...operation, targets: [move(a), move(b)] };
+  }
+  const { target, controls } = operation;
+  return { ...operation, target: move(target), controls: controls.map(move) };
 }
