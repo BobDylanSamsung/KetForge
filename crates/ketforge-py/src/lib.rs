@@ -49,16 +49,19 @@ fn initial_state_from(value: &Bound<'_, PyAny>) -> PyResult<ketforge_core::State
     }
 }
 
-/// Converts a Python target; negative indices are out of range, not from the end.
-fn target_index(target: isize) -> usize {
-    usize::try_from(target).unwrap_or(usize::MAX)
+/// Converts a Python qubit index; negative indices are out of range, not from the end.
+fn qubit_index(qubit: isize, n_qubits: usize) -> PyResult<usize> {
+    usize::try_from(qubit).map_err(|_| {
+        let count = ketforge_core::count_qubits(n_qubits);
+        PyIndexError::new_err(format!("qubit {qubit} is out of range for {count}"))
+    })
 }
 
-fn control_indices(controls: Option<Vec<isize>>) -> Vec<usize> {
+fn control_indices(controls: Option<Vec<isize>>, n_qubits: usize) -> PyResult<Vec<usize>> {
     controls
         .unwrap_or_default()
         .into_iter()
-        .map(target_index)
+        .map(|control| qubit_index(control, n_qubits))
         .collect()
 }
 
@@ -82,7 +85,8 @@ impl StateVector {
     }
 
     #[staticmethod]
-    fn zero(n_qubits: usize) -> PyResult<Self> {
+    fn zero(n_qubits: isize) -> PyResult<Self> {
+        let n_qubits = usize::try_from(n_qubits).unwrap_or(0);
         let inner = ketforge_core::StateVector::zero(n_qubits).map_err(to_py_err)?;
         Ok(StateVector { inner })
     }
@@ -178,6 +182,16 @@ struct Operation {
     matrix: Py<PyArray2<Complex64>>,
 }
 
+#[pymethods]
+impl Operation {
+    fn __repr__(&self) -> String {
+        format!(
+            "Operation(name='{}', params={:?}, target={}, controls={:?})",
+            self.name, self.params, self.target, self.controls
+        )
+    }
+}
+
 /// The `Circuit` method name and parameters that rebuild a gate of this kind.
 fn kind_name(kind: &GateKind) -> (&'static str, Vec<f64>) {
     match kind {
@@ -219,7 +233,8 @@ macro_rules! circuit_methods {
         #[pymethods]
         impl Circuit {
             #[new]
-            fn new(n_qubits: usize) -> PyResult<Self> {
+            fn new(n_qubits: isize) -> PyResult<Self> {
+                let n_qubits = usize::try_from(n_qubits).unwrap_or(0);
                 let inner = ketforge_core::Circuit::new(n_qubits).map_err(to_py_err)?;
                 Ok(Circuit { inner })
             }
@@ -245,8 +260,9 @@ macro_rules! circuit_methods {
                     target: isize,
                     controls: Option<Vec<isize>>,
                 ) -> PyResult<PyRefMut<'py, Self>> {
-                    let target = target_index(target);
-                    let controls = control_indices(controls);
+                    let n_qubits = slf.inner.n_qubits();
+                    let target = qubit_index(target, n_qubits)?;
+                    let controls = control_indices(controls, n_qubits)?;
                     if controls.is_empty() {
                         slf.inner.$fixed(target).map_err(to_py_err)?;
                     } else {
@@ -271,8 +287,9 @@ macro_rules! circuit_methods {
                     theta: f64,
                     controls: Option<Vec<isize>>,
                 ) -> PyResult<PyRefMut<'py, Self>> {
-                    let target = target_index(target);
-                    let controls = control_indices(controls);
+                    let n_qubits = slf.inner.n_qubits();
+                    let target = qubit_index(target, n_qubits)?;
+                    let controls = control_indices(controls, n_qubits)?;
                     if controls.is_empty() {
                         slf.inner.$angle(target, theta).map_err(to_py_err)?;
                     } else {
@@ -299,8 +316,9 @@ macro_rules! circuit_methods {
             ) -> PyResult<PyRefMut<'py, Self>> {
                 let matrix = extract_2x2(matrix)?;
                 let gate = Gate::new(matrix).map_err(to_py_err)?;
-                let target = target_index(target);
-                let controls = control_indices(controls);
+                let n_qubits = slf.inner.n_qubits();
+                let target = qubit_index(target, n_qubits)?;
+                let controls = control_indices(controls, n_qubits)?;
                 let operation = if controls.is_empty() {
                     GateOperation::new(slf.inner.n_qubits(), gate, target)
                 } else {
@@ -316,8 +334,11 @@ macro_rules! circuit_methods {
                 control: isize,
                 target: isize,
             ) -> PyResult<PyRefMut<'py, Self>> {
+                let n_qubits = slf.inner.n_qubits();
+                let control = qubit_index(control, n_qubits)?;
+                let target = qubit_index(target, n_qubits)?;
                 slf.inner
-                    .cx(target_index(control), target_index(target))
+                    .cx(control, target)
                     .map_err(to_py_err)?;
                 Ok(slf)
             }
@@ -327,8 +348,11 @@ macro_rules! circuit_methods {
                 control: isize,
                 target: isize,
             ) -> PyResult<PyRefMut<'py, Self>> {
+                let n_qubits = slf.inner.n_qubits();
+                let control = qubit_index(control, n_qubits)?;
+                let target = qubit_index(target, n_qubits)?;
                 slf.inner
-                    .cz(target_index(control), target_index(target))
+                    .cz(control, target)
                     .map_err(to_py_err)?;
                 Ok(slf)
             }
@@ -339,8 +363,11 @@ macro_rules! circuit_methods {
                 target: isize,
                 theta: f64,
             ) -> PyResult<PyRefMut<'py, Self>> {
+                let n_qubits = slf.inner.n_qubits();
+                let control = qubit_index(control, n_qubits)?;
+                let target = qubit_index(target, n_qubits)?;
                 slf.inner
-                    .cp(target_index(control), target_index(target), theta)
+                    .cp(control, target, theta)
                     .map_err(to_py_err)?;
                 Ok(slf)
             }
@@ -351,11 +378,15 @@ macro_rules! circuit_methods {
                 control2: isize,
                 target: isize,
             ) -> PyResult<PyRefMut<'py, Self>> {
+                let n_qubits = slf.inner.n_qubits();
+                let control1 = qubit_index(control1, n_qubits)?;
+                let control2 = qubit_index(control2, n_qubits)?;
+                let target = qubit_index(target, n_qubits)?;
                 slf.inner
                     .ccx(
-                        target_index(control1),
-                        target_index(control2),
-                        target_index(target),
+                        control1,
+                        control2,
+                        target,
                     )
                     .map_err(to_py_err)?;
                 Ok(slf)
@@ -366,8 +397,11 @@ macro_rules! circuit_methods {
                 target1: isize,
                 target2: isize,
             ) -> PyResult<PyRefMut<'py, Self>> {
+                let n_qubits = slf.inner.n_qubits();
+                let target1 = qubit_index(target1, n_qubits)?;
+                let target2 = qubit_index(target2, n_qubits)?;
                 slf.inner
-                    .swap(target_index(target1), target_index(target2))
+                    .swap(target1, target2)
                     .map_err(to_py_err)?;
                 Ok(slf)
             }

@@ -184,3 +184,11 @@ def test_explanation_places_a_distant_control_on_four_qubits() -> None:
     explanation = explain(Circuit(4).ry(3, pi / 3).x(0, controls=[3]))
 
     assert str(explanation) == FOUR_QUBIT_EXPLANATION
+
+
+def test_latex_escapes_underscores_in_the_call() -> None:
+    circuit = Circuit(1).add_gate([[0.5 + 0.5j, 0.5 - 0.5j], [0.5 - 0.5j, 0.5 + 0.5j]], 0)
+
+    source = explain(circuit).latex()
+
+    assert r"add\_gate(U1, 0)" in source

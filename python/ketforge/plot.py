@@ -14,7 +14,9 @@ try:
     from matplotlib.colors import Normalize
     from matplotlib.patches import Circle, Rectangle
 except ImportError as error:
-    raise ImportError("ketforge.plot needs matplotlib: pip install 'ketforge[plot]'") from error
+    raise ImportError(
+        "ketforge.plot needs matplotlib: run `just setup`, or `pip install matplotlib`"
+    ) from error
 
 import numpy as np
 import numpy.typing as npt

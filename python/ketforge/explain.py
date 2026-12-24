@@ -85,8 +85,9 @@ class Explanation:
         operator = latex(factored_form(step.operation, step.before.n_qubits, label=step.label))
         if step.operator is not None:
             operator += " = " + matrix_latex(step.operator, self.decimals)
+        call = _call(step.operation, step.label).replace("_", r"\_")
         return [
-            rf"\text{{Step {number}: {_call(step.operation, step.label)}}}",
+            rf"\text{{Step {number}: {call}}}",
             rf"\text{{{_description(step.operation, step.label)}}}",
             f"{latex(step.label)} = " + matrix_latex(step.operation.matrix, self.decimals),
             "U = " + operator,

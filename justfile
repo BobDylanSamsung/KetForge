@@ -22,6 +22,14 @@ python: setup
 # All checks
 check: rust python
 
+# Run every example and the tutorial, rewriting their figures
+examples: setup
+    for script in examples/*/*.py; do MPLBACKEND=Agg uv run python "$script" || exit 1; done
+
+# Open the tutorial notebook
+tutorial: setup
+    uv run marimo edit examples/tutorial/tutorial.py
+
 # Apply formatting and lint fixes
 fix:
     cargo fmt --all

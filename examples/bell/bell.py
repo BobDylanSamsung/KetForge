@@ -1,10 +1,10 @@
 """Bell state from a Hadamard and a CNOT.
 
-Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png next to this script.
-The figures need the plotting extra: pip install 'ketforge[plot]'.
-"""
+Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png next to this script."""
 
 from pathlib import Path
+
+import matplotlib
 
 from ketforge import Circuit, StateVector, explain
 from ketforge.plot import plot_circuit, plot_counts, plot_state
@@ -27,6 +27,8 @@ show(state)
 print()
 print(explain(circuit))
 
+# Keep the SVG identical between runs.
+matplotlib.rcParams["svg.hashsalt"] = "ketforge"
 output_dir = Path(__file__).parent
 figures = {
     "bell_circuit.svg": plot_circuit(circuit),
@@ -34,7 +36,8 @@ figures = {
     "bell_counts.png": plot_counts(state.sample(1000, seed=7)),
 }
 for name, ax in figures.items():
-    ax.figure.savefig(output_dir / name, bbox_inches="tight")
+    metadata = {"Date": None} if name.endswith(".svg") else None
+    ax.figure.savefig(output_dir / name, bbox_inches="tight", metadata=metadata)
     print(f"Wrote {output_dir / name}")
 
 # One figure with everything, starting from |01> so the input panel is informative.

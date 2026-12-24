@@ -1,8 +1,7 @@
 """Three-qubit GHZ state from a Hadamard and two CNOTs.
 
-Also writes ghz_horizontal.png and ghz_vertical.png, the circuit run from |101>
-with its explanation in each layout. The figures need the plotting extra:
-pip install 'ketforge[plot]'.
+Also writes ghz_overview.png, ghz_horizontal.png and ghz_vertical.png, the circuit run from |101>
+with its explanation in each layout.
 """
 
 from pathlib import Path
@@ -25,6 +24,10 @@ show(circuit.run())
 
 output_dir = Path(__file__).parent
 initial_state = [0, 0, 0, 0, 0, 1, 0, 0]  # |101>: qubits 0 and 2 set
+overview = output_dir / "ghz_overview.png"
+circuit.plot(initial_state=initial_state, shots=1000, seed=7).savefig(overview, bbox_inches="tight")
+print(f"Wrote {overview}")
+
 for layout in ("horizontal", "vertical"):
     path = output_dir / f"ghz_{layout}.png"
     circuit.plot(initial_state=initial_state, explain=True, layout=layout).savefig(

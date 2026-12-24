@@ -1,5 +1,13 @@
 use std::fmt;
 
+/// Formats a qubit count with its unit, as used in error messages.
+pub fn count_qubits(n_qubits: usize) -> String {
+    match n_qubits {
+        1 => "1 qubit".to_string(),
+        _ => format!("{n_qubits} qubits"),
+    }
+}
+
 /// Errors raised by the simulation core.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -34,7 +42,8 @@ impl fmt::Display for Error {
             }
             Error::InvalidQubitCount => write!(f, "at least one qubit is required"),
             Error::QubitOutOfRange { qubit, n_qubits } => {
-                write!(f, "qubit {qubit} is out of range for {n_qubits} qubits")
+                let count = count_qubits(*n_qubits);
+                write!(f, "qubit {qubit} is out of range for {count}")
             }
             Error::DuplicateQubit { qubit } => {
                 write!(f, "qubit {qubit} appears more than once")
@@ -46,7 +55,8 @@ impl fmt::Display for Error {
             Error::NotUnitary => write!(f, "gate matrix is not unitary"),
             Error::NotNormalised => write!(f, "state is not normalised"),
             Error::StateSizeMismatch { expected, actual } => {
-                write!(f, "state has {actual} qubits; the circuit has {expected}")
+                let actual = count_qubits(*actual);
+                write!(f, "state has {actual}; the circuit has {expected}")
             }
             Error::InvalidShots => write!(f, "shots must be at least 1"),
         }

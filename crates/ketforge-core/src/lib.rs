@@ -9,7 +9,7 @@ mod matrix;
 mod state_vector;
 
 pub use circuit::Circuit;
-pub use error::Error;
+pub use error::{Error, count_qubits};
 pub use gate::{Gate, GateKind};
 pub use gate_operation::GateOperation;
 pub use limits::{MAX_QUBITS, MAX_STEP_QUBITS};

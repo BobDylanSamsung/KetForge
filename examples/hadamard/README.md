@@ -1,9 +1,8 @@
 # Hadamard circuits
 
-`hadamard.py` applies a Hadamard to one qubit of a 1-qubit and a 3-qubit circuit, prints the amplitudes, and shows that an out-of-range qubit fails on the call that causes it. It also writes one combined figure, starting from the superposition `(|000⟩ + i|111⟩)/√2` so the input is not a basis state. The figure needs the plotting extra:
+`hadamard.py` applies a Hadamard to one qubit of a 1-qubit and a 3-qubit circuit, prints the amplitudes, and shows that an out-of-range qubit fails on the call that causes it. It also writes one combined figure, starting from the superposition `(|000⟩ + i|111⟩)/√2` so the input is not a basis state. After `just setup`:
 
 ```bash
-uv sync --extra plot   # or: pip install 'ketforge[plot]'
 uv run python examples/hadamard/hadamard.py
 ```
 

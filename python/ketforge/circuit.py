@@ -28,6 +28,9 @@ class Circuit(_ketforge.Circuit):
     def __str__(self) -> str:
         return render(self)
 
+    def __repr__(self) -> str:
+        return f"Circuit(n_qubits={self.n_qubits}, operations={len(self.operations)})"
+
     def explain(
         self, *, initial_state: StateVector | npt.ArrayLike | None = None, decimals: int = 3
     ) -> Explanation:

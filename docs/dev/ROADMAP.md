@@ -1,7 +1,7 @@
 # KetForge — Implementation Plan
 
 **Status:** Proposed incremental delivery plan  
-**Architecture reference:** [`ARCHITECTURE.md`](ARCHITECTURE.md)  
+**Architecture reference:** [`ARCHITECTURE.md`](../ARCHITECTURE.md)  
 **Method:** Smallest end-to-end slice first, then one focused increment at a time. No fixed deadlines.
 
 ## 1. Principles
@@ -88,7 +88,7 @@ Work packages: KET-2.1 initial states and probabilities, KET-2.2 sampling.
 
 ## 6. Milestone 3 — Visualisation
 
-Work packages KET-3.1 to KET-3.6 (`.plans/KET-3.0-visualisation-scope/`). Design in `ARCHITECTURE.md` §4.10, `DEC-010` and `DEC-012`.
+Work packages KET-3.1 to KET-3.6 (`.plans/KET-3.0-visualisation-scope/`). Design in `ARCHITECTURE.md` §4.3, `DEC-010` and `DEC-012`.
 
 | Package | Scope | Acceptance |
 |---|---|---|
@@ -139,10 +139,10 @@ Implement classical baselines first: analytical option pricing, Monte Carlo and 
 
 **Suggested starting instruction:**
 
-> Read `ARCHITECTURE.md` and `IMPLEMENTATION_PLAN.md`. Work only on work package 0.1. Propose the minimal repository structure, tooling and verification commands. Explain the trade-offs and wait for approval before implementing. Do not build future milestone features.
+> Read `docs/ARCHITECTURE.md` and `docs/dev/ROADMAP.md`. Work only on work package 0.1. Propose the minimal repository structure, tooling and verification commands. Explain the trade-offs and wait for approval before implementing. Do not build future milestone features.
 
 ## 12. Tracking
 
-Use commits and tests as the record of progress. For each non-obvious decision or lesson, add a dated entry to `docs/DECISIONS.md`: what was decided and why. Add deferred work to `docs/BACKLOG.md` with a trigger.
+Use commits and tests as the record of progress. For each non-obvious decision or lesson, add a dated entry to [`DECISIONS.md`](DECISIONS.md): what was decided and why. Add deferred work to [`BACKLOG.md`](BACKLOG.md) with a trigger.
 
 **Project success** is a portfolio-quality, independently verifiable simulator with meaningful explanations of its mathematics, numerical behaviour, architecture and performance, not merely a large collection of features.

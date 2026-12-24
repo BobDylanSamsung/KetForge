@@ -6,12 +6,17 @@ build-backend = "maturin"
 name = "ketforge"
 version = "0.1.0"
 description = "Educational quantum-circuit state-vector simulator"
+readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8"]
+
+[project.urls]
+Repository = "https://github.com/BobDylanSamsung/KetForge"
+Issues = "https://github.com/BobDylanSamsung/KetForge/issues"
 
 [dependency-groups]
 dev = [
@@ -22,6 +27,7 @@ dev = [
     "numpy",
     "qiskit>=2.6.3",
     "matplotlib>=3.8",
+    "marimo>=0.25.2",
 ]
 
 [tool.maturin]
@@ -42,3 +48,7 @@ testpaths = ["tests"]
 [tool.mypy]
 strict = true
 files = ["python", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# A marimo cell displays its last expression.
+"examples/tutorial/*.py" = ["B018"]

@@ -55,12 +55,12 @@ def test_plot_circuit_saves_svg(tmp_path: Path) -> None:
     assert "<svg" in path.read_text()
 
 
-def test_plot_without_matplotlib_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_plot_without_matplotlib_says_how_to_install_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "matplotlib", None)
     monkeypatch.setitem(sys.modules, "matplotlib.axes", None)
     monkeypatch.delitem(sys.modules, "ketforge.plot")
 
-    with pytest.raises(ImportError, match=r"ketforge\[plot\]"):
+    with pytest.raises(ImportError, match="pip install matplotlib"):
         importlib.import_module("ketforge.plot")
 
 
