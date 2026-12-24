@@ -6,16 +6,21 @@
 
 [![Circuit builder showing Grover's search, with the state after every gate](docs/circuit-builder.png)](https://bobdylansamsung.github.io/KetForge/)
 
-KetForge is a quantum-circuit simulator with one Rust core and two front ends: a Python package and the browser app above.
+## Why I built this
 
-- **One core, two front ends.** The same Rust code runs natively in Python through PyO3 and in the browser as WebAssembly. Tests require both to give the same states and the same seeded counts.
-- **Checked against Qiskit.** Randomised circuits must match IBM's quantum library to within `1e-12`.
-- **Fast for its size.** On one thread it runs a 20-qubit circuit about 4 times faster than Qiskit's built-in `Statevector`, and close to Qiskit's optimised simulator, Aer. See the [method and results](benchmarks/README.md), or run `just bench`.
-- **Made for learning.** It prints circuits as text, explains each step's matrices and plots states, phases and samples.
+I studied maths and have always enjoyed physics. The quantum world is strange but real, and that intrigues me. It's completely counter-intuitive, and yet mathematics explains it so well.
 
-It supports named and custom single-qubit gates, controls and SWAP on up to 28 qubits in Python, and up to 5 in the browser.
+I also think the algorithms are really interesting, but I never felt like I properly grasped them, especially the phase. I struggled to picture how the state evolves as it moves through a circuit, and the more complex the circuit got, the more it became a "trust me bro".
+
+So I built a tool to bridge that gap, for myself and for anyone else learning this. KetForge simulates a circuit and keeps the state after every gate, so you can step through an algorithm and watch amplitudes split, change phase and cancel out. Each qubit also gets its own Bloch sphere, with an arrow that moves as you step. That's what made phase make sense to me: a phase gate swings the arrow around the vertical axis. When qubits become entangled, their arrows shrink.
+
+It was mostly a learning project, and that includes the language. I chose Rust partly because it's fast and suits the job, and partly because I wanted to build experience with it.
+
+**Where AI came in:** I wrote the Rust core myself. The front end and the bindings are vibe-coded, and I reviewed all the code that went into the repo.
 
 ## How it works
+
+All the quantum maths lives in that one Rust core. Python uses it through PyO3, and the browser app runs the same code as WebAssembly, so there's only one simulator to get right.
 
 ```mermaid
 flowchart LR
@@ -23,9 +28,15 @@ flowchart LR
     W["React and TypeScript app"] --> A["WebAssembly bindings"] --> C
 ```
 
-The core does all the numerical work and knows nothing about Python or the browser. Python builds a circuit, Rust runs it in one call, and you get a state vector or counts back. [Architecture](docs/ARCHITECTURE.md) goes layer by layer, and the [decision log](docs/dev/DECISIONS.md) records why.
+**Is it right?** You don't have to trust me, bro. Randomised circuits have to match Qiskit, IBM's quantum library, to within `1e-12`. The Python and browser versions also have to agree with each other.
 
-## Quickstart
+**Is it fast?** On one thread, a 20-qubit circuit runs about 4 times faster than Qiskit's built-in `Statevector`, and close to its optimised simulator, Aer. By 22 qubits, Aer pulls ahead. See the [method and results](benchmarks/README.md), or run `just bench`.
+
+It handles up to 28 qubits in Python and 5 in the browser. The [architecture guide](docs/ARCHITECTURE.md) goes layer by layer, and the [decision log](docs/dev/DECISIONS.md) records why things are the way they are.
+
+## Try it in Python
+
+Here's a Bell pair, the "hello world" of entanglement:
 
 ```python
 from ketforge import Circuit
@@ -43,7 +54,7 @@ q1: ────⊕─
 
 ## Setup
 
-Requires [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](https://just.systems), with Python 3.11 or later.
+You'll need [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](https://just.systems), with Python 3.11 or later.
 
 ```sh
 just setup
