@@ -16,7 +16,7 @@ pub use gate_operation::GateOperation;
 pub use limits::{MAX_QUBITS, MAX_STEP_QUBITS};
 pub use matrix::UnitaryMatrix;
 pub use num_complex::Complex64;
-pub use operation::{Operation, SwapOperation};
+pub use operation::{AmplitudeFlow, Operation, SwapOperation};
 pub use state_vector::StateVector;
 
 /// Returns the crate version.

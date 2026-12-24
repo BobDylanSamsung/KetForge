@@ -36,13 +36,13 @@ These scope Milestone 5 and come before S1.
   - **Docs:** `docs/usage.md` (gate table, `Operation` fields, swap wording); `docs/ARCHITECTURE.md` §4.1 (types table, kernel paragraph); `BL-015` wording, since the enum now exists.
   - **Done when:** `just check` and `just examples` pass, and the examples leave the committed figures unchanged.
 
-- [ ] S2: Core read-outs and portable maths (KET-5.2). Satisfies the core part of R7, R9, R13 and R16.
-  - **Changes:** `StateVector::bloch_vector`; `Operation::contributions`; `libm` in `gate.rs` (`phase_unchecked`, `pauli_rotation`).
+- [x] S2: Core read-outs and portable maths (KET-5.2). Satisfies the core part of R7, R9, R13 and R16.
+  - **Changes:** `StateVector::bloch_vector`; `Operation::amplitude_flows`; `libm` in `gate.rs` (`phase_unchecked`, `pauli_rotation`).
   - **Tests:**
     - Bloch vectors for `|0⟩`, `|+⟩`, `|+i⟩` (y sign) and one qubit of a Bell pair (zero length); an out-of-range qubit is rejected.
-    - Contributions summed by `to` equal the next state, for a controlled gate and for swap.
-    - H on `|−⟩` gives two contributions that cancel.
-    - Contributions reject a state above `MAX_STEP_QUBITS` or of the wrong size.
+    - Flows summed by `to` equal the next state, for a controlled gate and for swap.
+    - H on `|−⟩` gives two flows that cancel.
+    - Amplitude flows reject a state above `MAX_STEP_QUBITS` or of the wrong size.
   - **Gotcha:** use `libm` in `gate.rs` only. The tests' own `sin_cos` stays, as an independent check at `1e-12`.
   - **Done when:** `just check` passes and `cargo tree -p ketforge-core` shows no WebAssembly, PyO3 or UI crates.
 
@@ -79,7 +79,7 @@ These scope Milestone 5 and come before S1.
 
 - [ ] S6: State evolution (KET-5.6). Satisfies R6 to R8.
   - **Changes:** a pure `evolutionLayout(simulation)`, a Canvas renderer aligned with the circuit columns, ribbons, tooltip, step slider and playback, with reduced-motion support.
-  - **Tests:** discs share x positions with their gates; ribbon width and phase come from contributions; stepping stops at both ends; editing stops playback.
+  - **Tests:** discs share x positions with their gates; ribbon width and phase come from amplitude flows; stepping stops at both ends; editing stops playback.
   - **Done when:** `just web` passes and cancellation is visible in the Interference example.
 
 - [ ] S7: Step panels, sampling and acceptance (KET-5.7). Satisfies R9, R10, R12 and R13, and the milestone acceptance.

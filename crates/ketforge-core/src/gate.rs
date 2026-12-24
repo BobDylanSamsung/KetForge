@@ -13,6 +13,11 @@ fn ensure_finite(theta: f64) -> Result<(), Error> {
     }
 }
 
+/// `f64::sin_cos` can differ in the last bit between platforms, which could change seeded counts.
+fn sin_cos(angle: f64) -> (f64, f64) {
+    libm::sincos(angle)
+}
+
 /// The identity of a gate: a named gate, a parametrised rotation or phase, or a custom matrix.
 #[derive(Debug, Clone, PartialEq, Copy)]
 pub enum GateKind {
@@ -152,10 +157,11 @@ impl Gate {
     }
 
     fn phase_unchecked(theta: f64, kind: GateKind) -> Gate {
+        let (sin, cos) = sin_cos(theta);
         Gate::new_unchecked(
             [
                 [Complex64::ONE, Complex64::ZERO],
-                [Complex64::ZERO, Complex64::from_polar(1.0, theta)],
+                [Complex64::ZERO, Complex64::new(cos, sin)],
             ],
             kind,
         )
@@ -163,7 +169,7 @@ impl Gate {
 
     /// exp(-i*theta*P/2), for a Pauli matrix P.
     fn pauli_rotation(pauli: &Self, theta: f64, kind: GateKind) -> Self {
-        let (sin, cos) = (theta / 2.0).sin_cos();
+        let (sin, cos) = sin_cos(theta / 2.0);
         let factor = -Complex64::I * sin;
 
         let mut matrix = [[Complex64::ZERO; 2], [Complex64::ZERO; 2]];

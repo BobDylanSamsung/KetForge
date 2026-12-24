@@ -71,6 +71,10 @@ Every `Gate` constructor sets both the matrix and the kind. `Gate::new` accepts 
 
 One kernel applies every gate. For target qubit `k` it updates each pair of amplitudes whose indices differ only in bit `k`, in place, skipping pairs unless all control bits are 1. A control mask of 0 means uncontrolled. CNOT is X with one control, controlled-phase and multi-controlled Z need no new kernel. SWAP has its own: it exchanges the amplitudes whose two target bits differ, in one pass and without arithmetic.
 
+Two read-outs describe a state without changing it. `StateVector::bloch_vector` gives one qubit's Bloch vector. `Operation::amplitude_flows` splits a step into the amplitude carried from each basis state to each other one, by running the same kernels on one basis state at a time. That costs one kernel run per occupied basis state, so it is separate from `Circuit::run_steps` and has the same qubit limit.
+
+Gate angles go through `libm` rather than the platform's sine and cosine, which can differ in the last bit between builds.
+
 ### 4.2 PyO3 bindings (`crates/ketforge-py`)
 
 Builds the `ketforge._ketforge` extension module. It owns the Python-facing `Circuit` and `StateVector`, which wrap the core types, and `Operation`, a read-only record of one operation. It converts arguments and results, maps core errors to exceptions, releases the GIL and chooses the sampling seed. It holds no numerical algorithms.
