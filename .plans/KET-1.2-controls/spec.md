@@ -13,7 +13,7 @@ Zero or more controls on any single-qubit gate, with CNOT, CZ, controlled-phase 
 - Multi-target unitaries such as a native SWAP matrix (`BL-004`); SWAP is three CNOTs and arrives in KET-1.3.
 - Open controls (control on the `|0>` state); add to the backlog if needed.
 - Custom matrices from Python (KET-1.3).
-- Performance tuning of the control loop (Milestone 5).
+- Performance tuning of the control loop (Milestone 6).
 
 ## Requirements
 

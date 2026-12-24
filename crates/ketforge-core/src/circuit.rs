@@ -1,7 +1,7 @@
 use crate::error::Error;
 use crate::gate::Gate;
 use crate::gate_operation::GateOperation;
-use crate::limits::check_qubit_count;
+use crate::limits::{check_qubit_count, check_step_qubits};
 use crate::state_vector::StateVector;
 
 /// An ordered list of validated gate operations.
@@ -23,6 +23,10 @@ impl Circuit {
 
     pub fn n_qubits(&self) -> usize {
         self.n_qubits
+    }
+
+    pub fn operations(&self) -> &[GateOperation] {
+        &self.ops
     }
 
     /// Appends a Hadamard on `target`, leaving the circuit unchanged on error.
@@ -159,5 +163,38 @@ impl Circuit {
             operation.apply_unchecked(state);
         }
         Ok(())
+    }
+
+    /// Runs the circuit on `|0...0>`, returning the state before the first operation and after each one.
+    ///
+    /// Returns `TooManyQubits` above `MAX_STEP_QUBITS`.
+    pub fn run_steps(&self) -> Result<Vec<StateVector>, Error> {
+        check_step_qubits(self.n_qubits)?;
+        let state = StateVector::zero(self.n_qubits).expect("qubit count validated in new");
+        self.run_steps_from(&state)
+    }
+
+    /// Runs the circuit on `initial`, returning it and the state after each operation.
+    ///
+    /// Returns `TooManyQubits` above `MAX_STEP_QUBITS`, or `StateSizeMismatch` if `initial`
+    /// does not have the circuit's qubit count.
+    pub fn run_steps_from(&self, initial: &StateVector) -> Result<Vec<StateVector>, Error> {
+        if initial.n_qubits() != self.n_qubits() {
+            return Err(Error::StateSizeMismatch {
+                expected: self.n_qubits(),
+                actual: initial.n_qubits(),
+            });
+        }
+        check_step_qubits(self.n_qubits)?;
+
+        let mut state = initial.clone();
+        let mut step_states = vec![state.clone()];
+
+        for operation in &self.ops {
+            operation.apply_unchecked(&mut state);
+            step_states.push(state.clone());
+        }
+
+        Ok(step_states)
     }
 }

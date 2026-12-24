@@ -13,81 +13,156 @@ fn ensure_finite(theta: f64) -> Result<(), Error> {
     }
 }
 
+/// The identity of a gate: a named gate, a parametrised rotation or phase, or a custom matrix.
+#[derive(Debug, Clone, PartialEq, Copy)]
+pub enum GateKind {
+    H,
+    X,
+    Y,
+    Z,
+    S,
+    T,
+    Phase(f64),
+    Rx(f64),
+    Ry(f64),
+    Rz(f64),
+    Custom(UnitaryMatrix<2>),
+}
+
 /// A single-qubit gate: a 2x2 matrix, independent of the qubit it is applied to.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// Gates are equal when their matrices are equal; `kind` records how a gate was specified.
+#[derive(Debug, Clone)]
 pub struct Gate {
     pub(crate) matrix: UnitaryMatrix<2>,
+    pub(crate) kind: GateKind,
+}
+
+impl PartialEq for Gate {
+    fn eq(&self, other: &Self) -> bool {
+        self.matrix == other.matrix
+    }
+}
+
+/// The named kind whose matrix `matrix` matches within tolerance, else `Custom`.
+fn recognise(matrix: UnitaryMatrix<2>) -> GateKind {
+    [
+        Gate::hadamard(),
+        Gate::x(),
+        Gate::y(),
+        Gate::z(),
+        Gate::s(),
+        Gate::t(),
+    ]
+    .into_iter()
+    .find(|named| named.matrix.approx_eq(&matrix))
+    .map_or(GateKind::Custom(matrix), |named| named.kind)
 }
 
 impl Gate {
+    /// Whether the gates' matrices agree within the input tolerance.
+    pub fn approx_eq(&self, other: &Gate) -> bool {
+        self.matrix.approx_eq(&other.matrix)
+    }
+
+    pub fn matrix(&self) -> UnitaryMatrix<2> {
+        self.matrix
+    }
+
+    pub fn kind(&self) -> &GateKind {
+        &self.kind
+    }
+
     /// Creates a gate from a 2x2 unitary matrix.
+    ///
+    /// The matrix is kept as given; its kind is a named gate if it matches one within tolerance.
     pub fn new(matrix: [[Complex64; 2]; 2]) -> Result<Gate, Error> {
+        let matrix = UnitaryMatrix::new(matrix)?;
         Ok(Gate {
-            matrix: UnitaryMatrix::new(matrix)?,
+            matrix,
+            kind: recognise(matrix),
         })
     }
 
-    pub(crate) fn new_unchecked(matrix: [[Complex64; 2]; 2]) -> Gate {
+    pub(crate) fn new_unchecked(matrix: [[Complex64; 2]; 2], kind: GateKind) -> Gate {
         Gate {
             matrix: UnitaryMatrix::new_unchecked(matrix),
+            kind,
         }
     }
 
     /// Hadamard gate.
     pub fn hadamard() -> Gate {
         let h = Complex64::new(FRAC_1_SQRT_2, 0.0);
-        Gate::new_unchecked([[h, h], [h, -h]])
+        Gate::new_unchecked([[h, h], [h, -h]], GateKind::H)
     }
 
     /// Pauli-X (NOT) gate.
     pub fn x() -> Gate {
-        Gate::new_unchecked([
-            [Complex64::ZERO, Complex64::ONE],
-            [Complex64::ONE, Complex64::ZERO],
-        ])
+        Gate::new_unchecked(
+            [
+                [Complex64::ZERO, Complex64::ONE],
+                [Complex64::ONE, Complex64::ZERO],
+            ],
+            GateKind::X,
+        )
     }
 
     /// Pauli-Y gate.
     pub fn y() -> Gate {
-        Gate::new_unchecked([
-            [Complex64::ZERO, -Complex64::I],
-            [Complex64::I, Complex64::ZERO],
-        ])
+        Gate::new_unchecked(
+            [
+                [Complex64::ZERO, -Complex64::I],
+                [Complex64::I, Complex64::ZERO],
+            ],
+            GateKind::Y,
+        )
     }
 
     /// Pauli-Z gate.
     pub fn z() -> Gate {
-        Gate::new_unchecked([
-            [Complex64::ONE, Complex64::ZERO],
-            [Complex64::ZERO, -Complex64::ONE],
-        ])
+        Gate::new_unchecked(
+            [
+                [Complex64::ONE, Complex64::ZERO],
+                [Complex64::ZERO, -Complex64::ONE],
+            ],
+            GateKind::Z,
+        )
     }
 
     /// Phase gate `diag(1, i)`.
     pub fn s() -> Gate {
-        Self::phase_unchecked(FRAC_PI_2)
+        Self::phase_unchecked(FRAC_PI_2, GateKind::S)
     }
 
     /// `diag(1, e^(i*pi/4))`.
     pub fn t() -> Gate {
-        Self::phase_unchecked(FRAC_PI_4)
+        Self::phase_unchecked(FRAC_PI_4, GateKind::T)
     }
 
     /// Phase gate `diag(1, e^(i*theta))`. Returns `Error::NonFiniteValue` if `theta` is not finite.
     pub fn phase(theta: f64) -> Result<Gate, Error> {
         ensure_finite(theta)?;
-        Ok(Self::phase_unchecked(theta))
+        let kind = match theta {
+            FRAC_PI_2 => GateKind::S,
+            FRAC_PI_4 => GateKind::T,
+            _ => GateKind::Phase(theta),
+        };
+        Ok(Self::phase_unchecked(theta, kind))
     }
 
-    fn phase_unchecked(theta: f64) -> Gate {
-        Gate::new_unchecked([
-            [Complex64::ONE, Complex64::ZERO],
-            [Complex64::ZERO, Complex64::from_polar(1.0, theta)],
-        ])
+    fn phase_unchecked(theta: f64, kind: GateKind) -> Gate {
+        Gate::new_unchecked(
+            [
+                [Complex64::ONE, Complex64::ZERO],
+                [Complex64::ZERO, Complex64::from_polar(1.0, theta)],
+            ],
+            kind,
+        )
     }
 
     /// exp(-i*theta*P/2), for a Pauli matrix P.
-    fn pauli_rotation(pauli: &Self, theta: f64) -> Self {
+    fn pauli_rotation(pauli: &Self, theta: f64, kind: GateKind) -> Self {
         let (sin, cos) = (theta / 2.0).sin_cos();
         let factor = -Complex64::I * sin;
 
@@ -103,7 +178,7 @@ impl Gate {
             }
         }
 
-        Self::new_unchecked(matrix)
+        Self::new_unchecked(matrix, kind)
     }
 
     /// Rotation `exp(-i*theta*X/2)`. Returns `Error::NonFiniteValue` if `theta` is not finite.
@@ -114,7 +189,7 @@ impl Gate {
     /// ```
     pub fn rx(theta: f64) -> Result<Gate, Error> {
         ensure_finite(theta)?;
-        Ok(Self::pauli_rotation(&Self::x(), theta))
+        Ok(Self::pauli_rotation(&Self::x(), theta, GateKind::Rx(theta)))
     }
 
     /// Rotation `exp(-i*theta*Y/2)`. Returns `Error::NonFiniteValue` if `theta` is not finite.
@@ -125,7 +200,7 @@ impl Gate {
     /// ```
     pub fn ry(theta: f64) -> Result<Gate, Error> {
         ensure_finite(theta)?;
-        Ok(Self::pauli_rotation(&Self::y(), theta))
+        Ok(Self::pauli_rotation(&Self::y(), theta, GateKind::Ry(theta)))
     }
 
     /// Rotation `exp(-i*theta*Z/2)`. Returns `Error::NonFiniteValue` if `theta` is not finite.
@@ -136,6 +211,6 @@ impl Gate {
     /// ```
     pub fn rz(theta: f64) -> Result<Gate, Error> {
         ensure_finite(theta)?;
-        Ok(Self::pauli_rotation(&Self::z(), theta))
+        Ok(Self::pauli_rotation(&Self::z(), theta, GateKind::Rz(theta)))
     }
 }

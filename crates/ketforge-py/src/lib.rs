@@ -2,8 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use ketforge_core::{Gate, GateOperation};
-use numpy::{AllowTypeChange, Complex64, PyArray1, PyArrayLike1, PyArrayLike2};
+use ketforge_core::{Gate, GateKind, GateOperation};
+use numpy::ndarray::Array2;
+use numpy::{AllowTypeChange, Complex64, PyArray1, PyArray2, PyArrayLike1, PyArrayLike2};
 use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use rand_chacha::ChaCha8Rng;
@@ -37,6 +38,15 @@ fn extract_state(amplitudes: &Bound<'_, PyAny>) -> PyResult<ketforge_core::State
         .extract()
         .map_err(|_| PyValueError::new_err(INVALID_STATE_MESSAGE))?;
     ketforge_core::StateVector::from_amplitudes(array.as_array().to_vec()).map_err(to_py_err)
+}
+
+/// Resolves an `initial_state` argument: an existing `StateVector` is cloned, anything else
+/// is validated as amplitudes.
+fn initial_state_from(value: &Bound<'_, PyAny>) -> PyResult<ketforge_core::StateVector> {
+    match value.cast::<StateVector>() {
+        Ok(existing) => Ok(existing.get().inner.clone()),
+        Err(_) => extract_state(value),
+    }
 }
 
 /// Converts a Python target; negative indices are out of range, not from the end.
@@ -158,7 +168,48 @@ impl StateVector {
     }
 }
 
-#[pyclass(module = "ketforge._ketforge")]
+/// A read-only view of one circuit operation.
+#[pyclass(frozen, get_all, module = "ketforge._ketforge")]
+struct Operation {
+    name: &'static str,
+    params: Vec<f64>,
+    target: usize,
+    controls: Vec<usize>,
+    matrix: Py<PyArray2<Complex64>>,
+}
+
+/// The `Circuit` method name and parameters that rebuild a gate of this kind.
+fn kind_name(kind: &GateKind) -> (&'static str, Vec<f64>) {
+    match kind {
+        GateKind::H => ("h", vec![]),
+        GateKind::X => ("x", vec![]),
+        GateKind::Y => ("y", vec![]),
+        GateKind::Z => ("z", vec![]),
+        GateKind::S => ("s", vec![]),
+        GateKind::T => ("t", vec![]),
+        GateKind::Phase(theta) => ("phase", vec![*theta]),
+        GateKind::Rx(theta) => ("rx", vec![*theta]),
+        GateKind::Ry(theta) => ("ry", vec![*theta]),
+        GateKind::Rz(theta) => ("rz", vec![*theta]),
+        GateKind::Custom(_) => ("custom", vec![]),
+    }
+}
+
+fn to_operation(py: Python<'_>, operation: &GateOperation) -> Operation {
+    let gate = operation.gate();
+    let (name, params) = kind_name(gate.kind());
+    let matrix = gate.matrix();
+    let array = Array2::from_shape_fn((2, 2), |(row, col)| matrix.get(row, col));
+    Operation {
+        name,
+        params,
+        target: operation.target(),
+        controls: operation.controls().to_vec(),
+        matrix: PyArray2::from_owned_array(py, array).unbind(),
+    }
+}
+
+#[pyclass(module = "ketforge._ketforge", subclass)]
 struct Circuit {
     inner: ketforge_core::Circuit,
 }
@@ -171,6 +222,20 @@ macro_rules! circuit_methods {
             fn new(n_qubits: usize) -> PyResult<Self> {
                 let inner = ketforge_core::Circuit::new(n_qubits).map_err(to_py_err)?;
                 Ok(Circuit { inner })
+            }
+
+            #[getter]
+            fn n_qubits(&self) -> usize {
+                self.inner.n_qubits()
+            }
+
+            #[getter]
+            fn operations(&self, py: Python<'_>) -> Vec<Operation> {
+                self.inner
+                    .operations()
+                    .iter()
+                    .map(|operation| to_operation(py, operation))
+                    .collect()
             }
 
             $(
@@ -317,15 +382,33 @@ macro_rules! circuit_methods {
                 let inner = match initial_state {
                     None => py.detach(|| circuit.run()),
                     Some(initial) => {
-                        let mut state = match initial.cast::<StateVector>() {
-                            Ok(existing) => existing.get().inner.clone(),
-                            Err(_) => extract_state(initial)?,
-                        };
+                        let mut state = initial_state_from(initial)?;
                         py.detach(|| circuit.run_on(&mut state)).map_err(to_py_err)?;
                         state
                     }
                 };
                 Ok(StateVector { inner })
+            }
+
+            #[pyo3(signature = (*, initial_state = None))]
+            fn run_steps(
+                &self,
+                py: Python<'_>,
+                initial_state: Option<&Bound<'_, PyAny>>,
+            ) -> PyResult<Vec<StateVector>> {
+                let circuit = &self.inner;
+                let steps = match initial_state {
+                    None => py.detach(|| circuit.run_steps()),
+                    Some(initial) => {
+                        let state = initial_state_from(initial)?;
+                        py.detach(|| circuit.run_steps_from(&state))
+                    }
+                };
+                Ok(steps
+                    .map_err(to_py_err)?
+                    .into_iter()
+                    .map(|inner| StateVector { inner })
+                    .collect())
             }
         }
     };
@@ -348,5 +431,6 @@ circuit_methods!(
 fn _ketforge(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
     m.add_class::<Circuit>()?;
+    m.add_class::<Operation>()?;
     m.add_class::<StateVector>()
 }

@@ -69,3 +69,30 @@ Closes `BL-001`.
 - D4: Counts are a sparse, ordered `BTreeMap<usize, usize>` keyed by basis index. The bindings format keys as zero-padded binary strings of width `n_qubits`, which puts qubit 0 rightmost, and return a `dict[str, int]` in ascending index order.
 - D5: `shots == 0` is `Error::InvalidShots`. The bindings take `shots` as `isize` and map negatives to 0, so they also raise `ValueError` rather than `OverflowError`.
 - D6: Python `StateVector.sample(shots, *, seed=None)` has a keyword-only `seed`, matching `controls=` and `initial_state=`. Out-of-range seeds raise PyO3's `OverflowError`. This completes the read-out split in `DEC-008` D7: sampling is a method on the state, not on `Circuit`.
+
+## DEC-010: Visualisation and explanation (2026-12-21, KET-3.0)
+
+Milestone 3 adds diagrams, step-by-step explanations and plots without a second circuit model or kernel changes. Details in `.plans/KET-3.0-visualisation-scope/spec.md`.
+
+- D1: A gate records its `GateKind` (`H | X | Y | Z | S | T | Phase(θ) | Rx(θ) | Ry(θ) | Rz(θ) | Custom(UnitaryMatrix<2>)`) beside its matrix, so diagrams and explanations can name it; every constructor sets both. `Gate::new` keeps the matrix as given and reports a named kind when it matches one within the input tolerance; `phase(π/2)` and `phase(π/4)` report `S` and `T`. `==` compares matrices exactly and ignores the kind; `approx_eq` compares within the input tolerance. `kind()` records how a gate was specified. Supersedes "matrix only" in `DEC-001`; θ finiteness checks stay in the constructors.
+- D2: Presentation maths (`np.kron`, `|a|²`, number formatting) is allowed in `ketforge.explain` and `ketforge.plot`, never on the execution path. The full-system operator is built with `np.kron` because the tensor product is what the explanation teaches, and it checks the simulator independently. A core-built operator is `BL-008`.
+- D3: Output is text and LaTeX strings with no new runtime dependency, plus optional matplotlib figures (`ketforge[plot]`). One layout (`draw.layout`) feeds the text and matplotlib renderers; SVG and PNG come from `savefig`. Dependency-free SVG is `BL-007`.
+- D4: Presentation is plain modules `draw.py`, `explain.py` and `plot.py` in `ketforge`, with `explain` and `plot` exposed as functions taking a circuit. `ketforge.Circuit` is a thin Python subclass of the native class whose only addition is `__str__`, which calls `draw.render`, so `print(circuit)` shows the diagram and the native module never imports the Python package; there is no public `draw` function.
+- D5: Per-step states come from one core call, `circuit.run_steps(*, initial_state=None) -> list[StateVector]`, an execution method named as a verb beside `run` (`DEC-008` D4), with read-out on each returned state (`DEC-008` D7). Core `Circuit::run_steps()` and `run_steps_from(&StateVector)` mirror `run` and `run_on`. Limits: 12 qubits for step states (`MAX_STEP_QUBITS`, reusing `Error::TooManyQubits`), 4 qubits for dense operators, none for diagrams.
+- D6: Visualisation is Milestone 3; the first release becomes Milestone 4 and later milestones shift by one.
+- D7: Milestone 2 features are visualised in Milestone 3: `run_steps` and `explain` accept `initial_state`, and `plot.plot_counts` draws `StateVector.sample` output.
+
+## DEC-011: Draw and Circuit import direction (2026-12-24)
+
+- D1: `draw.py` imports `Circuit` only for annotations, under `TYPE_CHECKING` with `from __future__ import annotations`, so `circuit.py` imports `render` at module top. This removes the `circuit` <-> `draw` import cycle that previously forced a function-local import in `Circuit.__str__`. `DEC-010` D4 is unchanged.
+
+## DEC-012: Circuit methods and the combined figure (2026-12-24, KET-3.6)
+
+Details in `.plans/KET-3.0-visualisation-scope/spec.md` (R8 to R15, D10 to D14). Supersedes `DEC-010` D4 and D8 on "module functions over `Circuit` methods"; the obstacle they gave (a PyO3 class calling back into Python) was removed by the Python `Circuit` subclass.
+
+- D1: `ketforge.Circuit` gains `explain`, `plot_circuit`, `plot_state`, `plot_sample` and `plot`, which delegate to the module functions (`ketforge.explain`, `plot.plot_circuit`, `plot_state`, `plot_counts`, `plot_run`). The functions stay public: `plot_state` and `plot_counts` take a state or counts, not a circuit.
+- D2: The figure method is `plot_circuit`, not `draw`; `str(circuit)` remains the text diagram.
+- D3: `plot.plot_run(circuit, *, initial_state=None, shots=None, seed=None, explain=False) -> Figure` draws the circuit, the output state (with an input state beside it when `initial_state` is given), counts when `shots` is given and the explanation text when `explain` is true, with one shared phase colourbar.
+- D4: `seed` without `shots` raises `ValueError` rather than being ignored.
+- D5: The plot methods import `ketforge.plot` inside the method body, so `import ketforge` and `Circuit.explain` do not import matplotlib.
+- D6: `plot_run` and `Circuit.plot` take `layout="horizontal"` (default: input, circuit and output side by side, horizontal bars with kets on the y axis) or `"vertical"` (circuit above input and output, which share one probability axis). `plot_counts` shows every basis state, zero when unobserved, and basis labels are kets.
