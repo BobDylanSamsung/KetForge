@@ -16,7 +16,7 @@ So I built a tool to bridge that gap, for myself and for anyone else learning th
 
 It was mostly a learning project, and that includes the language. I chose Rust partly because it's fast and suits the job, and partly because I wanted to build experience with it.
 
-**Where AI came in:** I wrote the Rust core myself. The front end and the bindings are vibe-coded, and I reviewed all the code that went into the repo.
+**Where AI came in:** I wrote the Rust core myself. The front end, the bindings and the plotting were built using Claude Code, with me guiding the layout of the plots. I reviewed all the code that went into the repo.
 
 ## How it works
 
