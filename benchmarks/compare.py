@@ -7,7 +7,7 @@ from collections.abc import Callable
 import numpy as np
 from qiskit import QuantumCircuit  # type: ignore[import-untyped]
 from qiskit.quantum_info import Statevector  # type: ignore[import-untyped]
-from qiskit_aer import AerSimulator  # type: ignore[import-untyped]
+from qiskit_aer import AerSimulator
 
 from ketforge import Circuit
 
