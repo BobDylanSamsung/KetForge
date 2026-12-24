@@ -59,3 +59,11 @@ def test_operation_is_read_only() -> None:
 
 def test_n_qubits_property() -> None:
     assert Circuit(3).n_qubits == 3
+
+
+def test_repr_shows_name_params_target_and_controls() -> None:
+    operation = Circuit(2).phase(1, 1.5, controls=[0]).operations[0]
+
+    text = repr(operation)
+
+    assert text == "Operation(name='phase', params=[1.5], target=1, controls=[0])"

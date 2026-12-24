@@ -1,5 +1,7 @@
+from importlib.metadata import version
+
 import ketforge
 
 
-def test_core_version_is_non_empty() -> None:
-    assert ketforge.core_version()
+def test_version_matches_the_installed_package() -> None:
+    assert ketforge.__version__ == version("ketforge")

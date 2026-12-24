@@ -182,12 +182,18 @@ def test_custom_circuits_match_qiskit(
     np.testing.assert_allclose(circuit.run(), expected, atol=TOLERANCE)
 
 
-@pytest.mark.parametrize("control", [2, -1])
-def test_out_of_range_control_raises_index_error(control: int) -> None:
+def test_out_of_range_control_raises_index_error() -> None:
     circuit = Circuit(2)
 
     with pytest.raises(IndexError, match="out of range"):
-        circuit.x(0, controls=[control])
+        circuit.x(0, controls=[2])
+
+
+def test_negative_control_error_names_the_index_given() -> None:
+    circuit = Circuit(2)
+
+    with pytest.raises(IndexError, match="qubit -1 is out of range for 2 qubits"):
+        circuit.x(0, controls=[-1])
 
 
 @pytest.mark.parametrize("controls", [[0], [1, 1]])

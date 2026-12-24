@@ -1,14 +1,36 @@
+from collections.abc import Callable
+
 import pytest
 
-from ketforge import Circuit
+from ketforge import Circuit, StateVector
 
 
-@pytest.mark.parametrize(("n_qubits", "target"), [(2, 2), (3, -1)])
-def test_h_on_an_out_of_range_qubit_raises_index_error(n_qubits: int, target: int) -> None:
-    circuit = Circuit(n_qubits)
+def test_h_on_an_out_of_range_qubit_raises_index_error() -> None:
+    circuit = Circuit(2)
 
     with pytest.raises(IndexError, match="out of range"):
-        circuit.h(target)
+        circuit.h(2)
+
+
+def test_negative_target_error_names_the_index_given() -> None:
+    circuit = Circuit(2)
+
+    with pytest.raises(IndexError, match="qubit -1 is out of range for 2 qubits"):
+        circuit.h(-1)
+
+
+@pytest.mark.parametrize("constructor", [Circuit, StateVector.zero])
+def test_negative_qubit_count_raises_value_error(constructor: Callable[[int], object]) -> None:
+    with pytest.raises(ValueError, match="at least one qubit"):
+        constructor(-1)
+
+
+def test_repr_shows_qubit_and_operation_counts() -> None:
+    circuit = Circuit(2).h(0).cx(0, 1)
+
+    text = repr(circuit)
+
+    assert text == "Circuit(n_qubits=2, operations=2)"
 
 
 def test_too_many_qubits_raises_value_error_naming_the_limit() -> None:
