@@ -218,17 +218,18 @@ header :focus-visible {
   margin-left: auto;
 }
 
-.circuit {
+.stage {
   display: flex;
   margin-top: 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.circuit svg {
+.stage svg,
+.stage canvas {
   display: block;
 }
 
-.wire-labels {
+.labels {
   flex: none;
   fill: var(--ink);
   font: 500 16px var(--mono);
@@ -239,8 +240,98 @@ header :focus-visible {
   overflow-x: auto;
 }
 
-.scroller svg {
+.columns {
+  position: relative;
+}
+
+.circuit {
+  position: relative;
   width: 100%;
+}
+
+.evolution {
+  position: relative;
+  color: var(--line);
+}
+
+.playhead {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -20px;
+  width: 40px;
+  border-radius: 6px;
+  background: var(--picked);
+  transition: translate 0.22s ease-out;
+}
+
+.playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+.playback .play {
+  min-width: 78px;
+  border-color: var(--band);
+  background: var(--band);
+  color: #fff;
+}
+
+.playback input {
+  flex: 1 1 200px;
+  height: 44px;
+  margin: 0 8px;
+  accent-color: var(--accent);
+}
+
+.playback output {
+  flex: 0 1 340px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.phase-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding-bottom: 24px;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.phase-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phase-key line {
+  stroke: var(--background);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--background);
+  font: 500 14px / 1.45 var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip.left-of-pointer {
+  left: -14px;
+  transform: translateX(-100%);
 }
 
 .wire {
@@ -353,5 +444,11 @@ header :focus-visible {
     width: 46px;
     height: 46px;
     font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playhead {
+    transition: none;
   }
 }

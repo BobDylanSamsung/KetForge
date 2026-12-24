@@ -3,6 +3,9 @@
 export const COLUMN_WIDTH = 76;
 const WIRE_SPACING = 58;
 const TOP = 16;
+/** By qubit count: more basis states need closer rows. */
+const ROW_HEIGHTS = [56, 50, 38, 30, 23];
+const MAX_DISC_RADIUS = 18;
 
 /** The centre of the gap before the operation at `index`; the last gap follows them all. */
 export function gapX(index: number): number {
@@ -23,6 +26,27 @@ export function circuitWidth(operationCount: number): number {
 
 export function circuitHeight(nQubits: number): number {
   return 2 * TOP + nQubits * WIRE_SPACING;
+}
+
+function rowHeight(nQubits: number): number {
+  return ROW_HEIGHTS[nQubits - 1] ?? 23;
+}
+
+export function rowY(state: number, nQubits: number): number {
+  return TOP + rowHeight(nQubits) * (state + 0.5);
+}
+
+export function evolutionHeight(nQubits: number): number {
+  return 2 * TOP + rowHeight(nQubits) * 2 ** nQubits;
+}
+
+/** The radius of a disc for an amplitude of size 1. */
+export function discRadius(nQubits: number): number {
+  return Math.min(MAX_DISC_RADIUS, rowHeight(nQubits) / 2 - 2);
+}
+
+export function nearestRow(y: number, nQubits: number): number {
+  return clamp(Math.floor((y - TOP) / rowHeight(nQubits)), 2 ** nQubits - 1);
 }
 
 export function nearestGap(x: number, operationCount: number): number {

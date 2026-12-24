@@ -25,7 +25,7 @@ flowchart TB
 | PyO3 bindings | Translates between Python objects and the core |
 | Python package | What you import; also draws, explains and plots circuits |
 | WebAssembly bindings | Translate between JavaScript values and the core |
-| Web app | A static page for building circuits; it does not show their states yet |
+| Web app | A static page for building circuits and watching the state evolve |
 
 Rust gives direct, predictable control over a large amplitude array; Python gives a readable interface with NumPy and plotting. Each front end runs in one process with the core: the layers are code boundaries, not services, and there is no serialisation between them. Dependencies point one way, so the core knows nothing about Python or the browser.
 
@@ -110,13 +110,15 @@ React and TypeScript, built by Vite into static files in `web/dist`. The page lo
 
 | Module | Does |
 |---|---|
-| `model/` | The circuit being edited, the rules for changing it, and undo |
+| `model/` | The circuit being edited, the rules for changing it, undo, and the step being shown |
 | `sim/simulate.ts` | The only caller of the core: turns a circuit into states, Bloch vectors, flows and counts |
 | `format/` | Writes angles, kets, operators and the equivalent Python code |
 | `examples.ts` | The built-in circuits |
 | `components/` | Draws the page and turns input into edits; `layout.ts` holds the positions of columns and wires |
 
-`App.tsx` holds all state, and components only draw it and report actions. Every change goes through `edit()` in `model/`, which ignores anything the core would reject.
+`App.tsx` holds all state, and components only draw it and report actions. Every change goes through `edit()` in `model/`, which ignores anything the core would reject. Each new circuit is simulated once, and every view draws that one result.
+
+The circuit is SVG, so that its gates can take focus and be named to screen readers. The state evolution is a canvas, because it can hold thousands of shapes; `evolutionLayout.ts` decides what to draw and `drawEvolution.ts` draws it.
 
 ### 4.6 Verification
 

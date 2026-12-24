@@ -56,10 +56,12 @@ export function formatKet(amplitudes: Float64Array): string {
     const re = amplitudes[2 * index] ?? 0;
     const im = amplitudes[2 * index + 1] ?? 0;
     if (Math.hypot(re, im) < TOLERANCE) continue;
-    const coefficient = formatCoefficient(re, im);
+    const isComplex = Math.abs(re) >= TOLERANCE && Math.abs(im) >= TOLERANCE;
+    const amplitude = formatAmplitude(re, im);
+    const coefficient = isComplex ? `(${amplitude})` : amplitude;
     const negative = coefficient.startsWith("-");
     const size = negative ? coefficient.slice(1) : coefficient;
-    const ket = `${size === "1" ? "" : size}|${index.toString(2).padStart(width, "0")}⟩`;
+    const ket = `${size === "1" ? "" : size}${formatBasisState(index, width)}`;
     if (text === "") text = negative ? `-${ket}` : ket;
     else text += negative ? ` - ${ket}` : ` + ${ket}`;
   }
@@ -105,11 +107,17 @@ export function factoredForm(operation: Operation, nQubits: number): string {
   }
 }
 
-function formatCoefficient(re: number, im: number): string {
+/** Writes a complex number: `1/√2`, `-i/2`, `0.3+0.4i`. */
+export function formatAmplitude(re: number, im: number): string {
   if (Math.abs(im) < TOLERANCE) return formatPart(re, false);
   if (Math.abs(re) < TOLERANCE) return formatPart(im, true);
   const imaginary = formatPart(im, true);
-  return `(${formatPart(re, false)}${imaginary.startsWith("-") ? "" : "+"}${imaginary})`;
+  return `${formatPart(re, false)}${imaginary.startsWith("-") ? "" : "+"}${imaginary}`;
+}
+
+/** Writes a basis state with qubit 0 rightmost: `|01⟩`. */
+export function formatBasisState(state: number, nQubits: number): string {
+  return `|${state.toString(2).padStart(nQubits, "0")}⟩`;
 }
 
 function formatPart(value: number, imaginary: boolean): string {

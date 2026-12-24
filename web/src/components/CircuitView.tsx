@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent, Ref } from "react";
 import { describeOperation, formatAngle, gateLabel } from "../format/format.ts";
 import { type Circuit, type Gate, type Operation, qubitsOf } from "../model/circuit.ts";
-import { circuitHeight, circuitWidth, gapX, gateX, wireY } from "./layout.ts";
+import { circuitHeight, gapX, gateX, wireY } from "./layout.ts";
 
 const BOX = 42;
 const WIDE_BOX = 58;
@@ -31,59 +31,48 @@ export function CircuitView(props: Props) {
   const height = circuitHeight(nQubits);
 
   return (
-    <div className="circuit">
-      <svg className="wire-labels" width="64" height={height} aria-hidden="true">
-        {qubits.map((qubit) => (
-          <text key={qubit} y={wireY(qubit) + 5}>
-            q{qubit} |0⟩
-          </text>
-        ))}
-      </svg>
-      <div className="scroller">
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the palette and gates have their own keys. */}
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be an SVG. */}
-        <svg
-          ref={props.ref}
-          role="group"
-          aria-label="Circuit"
-          height={height}
-          style={{ minWidth: circuitWidth(operations.length) }}
-          onClick={props.onClick}
-          onPointerMove={props.onPointerMove}
-          onPointerLeave={props.onPointerLeave}
-        >
-          {qubits.map((qubit) => (
-            <line key={qubit} className="wire" x2="100%" y1={wireY(qubit)} y2={wireY(qubit)} />
-          ))}
-          {operations.map((operation, index) => {
-            const state = [
-              "gate",
-              index === selected && "selected",
-              index === dragged && "dragged",
-            ].filter(Boolean);
-            return (
-              // biome-ignore lint/a11y/useSemanticElements: HTML buttons cannot be drawn inside an SVG.
-              <g
-                key={index}
-                className={state.join(" ")}
-                transform={`translate(${gateX(index)} 0)`}
-                role="button"
-                tabIndex={0}
-                aria-label={describeOperation(operation)}
-                aria-pressed={index === selected}
-                data-index={index}
-                onClick={() => props.onSelect(index)}
-                onPointerDown={(event) => props.onGatePointerDown(event, index)}
-                onKeyDown={(event) => props.onGateKeyDown(event, index)}
-              >
-                <OperationSymbol operation={operation} />
-              </g>
-            );
-          })}
-          {marker && <MarkerSymbol marker={marker} height={height} />}
-        </svg>
-      </div>
-    </div>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the palette and gates have their own keys.
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be an SVG.
+    <svg
+      ref={props.ref}
+      className="circuit"
+      role="group"
+      aria-label="Circuit"
+      height={height}
+      onClick={props.onClick}
+      onPointerMove={props.onPointerMove}
+      onPointerLeave={props.onPointerLeave}
+    >
+      {qubits.map((qubit) => (
+        <line key={qubit} className="wire" x2="100%" y1={wireY(qubit)} y2={wireY(qubit)} />
+      ))}
+      {operations.map((operation, index) => {
+        const state = [
+          "gate",
+          index === selected && "selected",
+          index === dragged && "dragged",
+        ].filter(Boolean);
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: HTML buttons cannot be drawn inside an SVG.
+          <g
+            key={index}
+            className={state.join(" ")}
+            transform={`translate(${gateX(index)} 0)`}
+            role="button"
+            tabIndex={0}
+            aria-label={describeOperation(operation)}
+            aria-pressed={index === selected}
+            data-index={index}
+            onClick={() => props.onSelect(index)}
+            onPointerDown={(event) => props.onGatePointerDown(event, index)}
+            onKeyDown={(event) => props.onGateKeyDown(event, index)}
+          >
+            <OperationSymbol operation={operation} />
+          </g>
+        );
+      })}
+      {marker && <MarkerSymbol marker={marker} height={height} />}
+    </svg>
   );
 }
 

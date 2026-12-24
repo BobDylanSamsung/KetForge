@@ -76,7 +76,7 @@ These scope Milestone 5 and come before S1.
   - **Tests (Gherkin features in `web/e2e`):** build a Bell circuit by dragging, by clicking and with the keyboard alone; move a gate; drag one off the circuit to delete it; add a control; drag an angle and undo it; load an example.
   - **Done when:** `just web` passes and the user has tried the editor in `just web-dev`.
 
-- [ ] S6: State evolution (KET-5.6). Satisfies R6 to R8.
+- [x] S6: State evolution (KET-5.6). Satisfies R6 to R8.
   - **Changes:** a pure `evolutionLayout(simulation)`, a Canvas renderer aligned with the circuit columns, ribbons, tooltip, step slider and playback, with reduced-motion support.
   - **Tests:** discs share x positions with their gates; ribbon width and phase come from amplitude flows; stepping stops at both ends; editing stops playback.
   - **Done when:** `just web` passes and cancellation is visible in the Interference example.

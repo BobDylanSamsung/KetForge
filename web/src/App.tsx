@@ -2,47 +2,40 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
 } from "react";
 import { CircuitView, type Marker } from "./components/CircuitView.tsx";
+import { Evolution } from "./components/Evolution.tsx";
 import { Inspector } from "./components/Inspector.tsx";
-import { nearestGap, nearestGate, nearestWire, wireY } from "./components/layout.ts";
+import {
+  COLUMN_WIDTH,
+  circuitWidth,
+  gapX,
+  nearestGap,
+  nearestGate,
+  nearestWire,
+  wireY,
+} from "./components/layout.ts";
 import { Palette } from "./components/Palette.tsx";
+import { PhaseKey } from "./components/PhaseKey.tsx";
+import { Playback } from "./components/Playback.tsx";
+import { StageLabels } from "./components/StageLabels.tsx";
 import { Toolbar } from "./components/Toolbar.tsx";
 import { type PaletteTool, toolLabel } from "./components/tools.ts";
 import { useDrag } from "./components/useDrag.ts";
 import { gateLabel } from "./format/format.ts";
 import { MAX_OPERATIONS, type Operation, qubitsOf } from "./model/circuit.ts";
-import { type Edit, type Editor, edit, newEditor } from "./model/editor.ts";
-
-interface Session {
-  editor: Editor;
-  selected: number | undefined;
-}
-
-type Action =
-  /** `select` is the operation to select if the edit changes the circuit. */
-  { type: "edit"; change: Edit; select?: number } | { type: "select"; index: number | undefined };
+import { newSession, reduce } from "./model/session.ts";
+import { simulate } from "./sim/simulate.ts";
 
 /** A tool from the palette, or the part of a placed operation on qubit `grabbed`. */
 type Held = { tool: PaletteTool } | { index: number; grabbed: number };
 
-const EMPTY: Session = {
-  editor: newEditor({ nQubits: 2, operations: [] }),
-  selected: undefined,
-};
-
-function reduce(session: Session, action: Action): Session {
-  if (action.type === "select") return { ...session, selected: action.index };
-  const editor = edit(session.editor, action.change);
-  if (editor === session.editor) return session;
-  const { type } = action.change;
-  const sameLength = editor.circuit.operations.length === session.editor.circuit.operations.length;
-  if ((type === "undo" || type === "redo") && sameLength) return { ...session, editor };
-  return { editor, selected: action.select };
-}
+const PLAYBACK_INTERVAL = 750;
+const SAMPLING = { shots: 1000, seed: 7 };
 
 /** The qubit of the operation whose wire is closest to `y`. */
 function nearestQubit(operation: Operation, y: number): number {
@@ -53,10 +46,13 @@ function nearestQubit(operation: Operation, y: number): number {
 }
 
 export function App() {
-  const [{ editor, selected }, dispatch] = useReducer(reduce, EMPTY);
+  const [session, dispatch] = useReducer(reduce, { nQubits: 2, operations: [] }, newSession);
+  const { editor, selected, step, playing } = session;
+  const simulation = useMemo(() => simulate(editor.circuit, SAMPLING), [editor.circuit]);
   const [armed, setArmed] = useState<PaletteTool>();
   const [hover, setHover] = useState<{ x: number; y: number }>();
   const svg = useRef<SVGSVGElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const focusSelected = useRef(false);
   const { drag, startDrag } = useDrag<Held>(({ item, x, y }) => {
     setArmed(undefined);
@@ -84,13 +80,26 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => dispatch({ type: "tick" }), PLAYBACK_INTERVAL);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const x = gapX(step) - element.scrollLeft;
+    const visible = x >= COLUMN_WIDTH / 2 && x <= element.clientWidth - COLUMN_WIDTH / 2;
+    if (!visible) element.scrollLeft = gapX(step) - element.clientWidth / 2;
+  }, [step]);
+
   /** Converts a point in the window to one in the circuit, or `undefined` outside it. */
   function pointInCircuit(x: number, y: number): { x: number; y: number } | undefined {
     const box = svg.current?.getBoundingClientRect();
-    const visible = svg.current?.parentElement?.getBoundingClientRect();
+    const visible = scroller.current?.getBoundingClientRect();
     if (!box || !visible) return undefined;
-    const inside =
-      x >= visible.left && x <= visible.right && y >= visible.top && y <= visible.bottom;
+    const inside = x >= visible.left && x <= visible.right && y >= box.top && y <= box.bottom;
     return inside ? { x: x - box.left, y: y - box.top } : undefined;
   }
 
@@ -246,26 +255,49 @@ export function App() {
             })
           }
         />
-        <CircuitView
-          ref={svg}
-          circuit={editor.circuit}
-          selected={selected}
-          dragged={drag && "index" in drag.item ? drag.item.index : undefined}
-          marker={findMarker()}
-          onClick={(event) => {
-            if (armed) {
-              placeAt(armed, event.clientX, event.clientY);
-              setArmed(undefined);
-            } else if (event.target === event.currentTarget) {
-              dispatch({ type: "select", index: undefined });
-            }
-          }}
-          onPointerMove={(event) => armed && setHover({ x: event.clientX, y: event.clientY })}
-          onPointerLeave={() => setHover(undefined)}
-          onSelect={(index) => armed || dispatch({ type: "select", index })}
-          onGatePointerDown={grab}
-          onGateKeyDown={onGateKeyDown}
+        <div className="stage">
+          <StageLabels nQubits={nQubits} />
+          <div className="scroller" ref={scroller}>
+            <div className="columns" style={{ minWidth: circuitWidth(operations.length) }}>
+              <div className="playhead" style={{ translate: `${gapX(step)}px` }} />
+              <CircuitView
+                ref={svg}
+                circuit={editor.circuit}
+                selected={selected}
+                dragged={drag && "index" in drag.item ? drag.item.index : undefined}
+                marker={findMarker()}
+                onClick={(event) => {
+                  if (armed) {
+                    placeAt(armed, event.clientX, event.clientY);
+                    setArmed(undefined);
+                  } else if (event.target === event.currentTarget) {
+                    dispatch({ type: "select", index: undefined });
+                  }
+                }}
+                onPointerMove={(event) => armed && setHover({ x: event.clientX, y: event.clientY })}
+                onPointerLeave={() => setHover(undefined)}
+                onSelect={(index) => armed || dispatch({ type: "select", index })}
+                onGatePointerDown={grab}
+                onGateKeyDown={onGateKeyDown}
+              />
+              <Evolution
+                simulation={simulation}
+                nQubits={nQubits}
+                step={step}
+                onGoTo={(to) => dispatch({ type: "goTo", step: to })}
+              />
+            </div>
+          </div>
+        </div>
+        <Playback
+          operations={operations}
+          step={step}
+          playing={playing}
+          onGoTo={(to) => dispatch({ type: "goTo", step: to })}
+          onPlay={() => dispatch({ type: "play" })}
+          onPause={() => dispatch({ type: "pause" })}
         />
+        <PhaseKey />
       </main>
       {drag && (
         <div className="held" style={{ translate: `${drag.x}px ${drag.y}px` }}>
