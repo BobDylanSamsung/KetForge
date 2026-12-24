@@ -3,8 +3,13 @@ import { expect } from "@playwright/test";
 import { gapX, gateX, wireY } from "../../src/components/layout.ts";
 import type { EditorWorld } from "./world.ts";
 
+Given("I have just opened the page", async function (this: EditorWorld) {
+  await this.page.goto("http://localhost:4173");
+});
+
 Given("an empty 2-qubit circuit", async function (this: EditorWorld) {
   await this.page.goto("http://localhost:4173");
+  await this.page.getByRole("button", { name: "Clear" }).click();
 });
 
 Given("I have placed {string} on q{int}", async function (this: EditorWorld, tool, qubit) {

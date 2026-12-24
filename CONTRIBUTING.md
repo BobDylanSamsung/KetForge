@@ -20,6 +20,7 @@ just web-dev    # serve the web app locally
 just fix        # apply formatting and lint fixes
 just examples   # run every example and the tutorial, rewriting their figures
 just tutorial   # open the tutorial notebook
+just bench      # compare speed with Qiskit
 ```
 
 After changing Rust code, `just setup` rebuilds the extension.
@@ -34,6 +35,7 @@ python/ketforge/        Python package and type stubs
 tests/                  Python tests
 web/                    browser circuit builder (React, TypeScript)
 examples/               one folder per example
+benchmarks/             speed comparison with Qiskit
 docs/                   user documentation; docs/dev/ for project records
 .plans/                 spec, plan and log of each work package
 ```
@@ -49,4 +51,4 @@ The working rules are in [`CLAUDE.md`](CLAUDE.md); they apply to people as well 
 - Update `python/ketforge/_ketforge.pyi` by hand when `ketforge-py` changes; mypy cannot see inside the compiled module.
 - Record decisions that outlive the work in [`docs/dev/DECISIONS.md`](docs/dev/DECISIONS.md), and deferred work in [`docs/dev/BACKLOG.md`](docs/dev/BACKLOG.md).
 
-CI runs the checks on Python 3.11 and 3.14, the examples on 3.14, and the web checks on the Node version in `web/.node-version`.
+CI runs the checks on Python 3.11 and 3.14, the examples on 3.14, and the web checks on the Node version in `web/.node-version`. When all of them pass on `main`, it publishes the circuit builder to GitHub Pages.

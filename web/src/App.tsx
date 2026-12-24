@@ -30,6 +30,7 @@ import { StatePanel } from "./components/StatePanel.tsx";
 import { Toolbar } from "./components/Toolbar.tsx";
 import { type PaletteTool, toolLabel } from "./components/tools.ts";
 import { useDrag } from "./components/useDrag.ts";
+import { examples } from "./examples.ts";
 import { gateLabel } from "./format/format.ts";
 import { pythonCode } from "./format/python.ts";
 import { MAX_OPERATIONS, type Operation, qubitsOf } from "./model/circuit.ts";
@@ -51,7 +52,7 @@ function nearestQubit(operation: Operation, y: number): number {
 }
 
 export function App() {
-  const [session, dispatch] = useReducer(reduce, { nQubits: 2, operations: [] }, newSession);
+  const [session, dispatch] = useReducer(reduce, examples.grover, newSession);
   const { editor, selected, step, playing } = session;
   const [sampling, setSampling] = useState(DEFAULT_SAMPLING);
   const simulation = useMemo(() => simulate(editor.circuit, sampling), [editor.circuit, sampling]);
@@ -240,6 +241,11 @@ export function App() {
             }}
           />
         </div>
+        <p className="intro">
+          See how a quantum circuit works, one gate at a time. It opens with Grover’s search, which
+          finds |11⟩ among four states in one round.{" "}
+          <a href="https://github.com/BobDylanSamsung/KetForge">Source on GitHub</a>
+        </p>
         <Palette
           nQubits={nQubits}
           full={full}

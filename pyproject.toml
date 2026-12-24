@@ -29,6 +29,7 @@ dev = [
     "matplotlib>=3.8",
     "marimo>=0.25.2",
 ]
+bench = ["qiskit-aer>=0.17"]
 
 [tool.maturin]
 manifest-path = "crates/ketforge-py/Cargo.toml"
@@ -47,7 +48,7 @@ testpaths = ["tests"]
 
 [tool.mypy]
 strict = true
-files = ["python", "tests", "web/parity"]
+files = ["python", "tests", "web/parity", "benchmarks"]
 
 [tool.ruff.lint.per-file-ignores]
 # A marimo cell displays its last expression.

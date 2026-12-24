@@ -17,7 +17,6 @@ Deferred work, grouped by the milestone that triggers it. Every entry needs an I
 
 ## After Milestone 5
 
-- **BL-021: Publish the circuit builder.** Trigger: the page is worth sharing. Deploy the static build, for example to GitHub Pages.
 - **BL-022: Controlled swap.** Trigger: an algorithm or a user needs a Fredkin gate. Give the swap operation a control mask, `swap(a, b, controls=...)` and controls in the circuit builder.
 - **BL-023: Notebook widget.** Trigger: tutorial feedback asks for interaction inside a notebook. Reuse the circuit builder's views.
 
