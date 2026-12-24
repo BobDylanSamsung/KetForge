@@ -20,7 +20,7 @@ Each step stops for review. Code steps write tests first and get them agreed.
   - `justfile`: `tutorial` recipe (`uv run marimo edit examples/tutorial/tutorial.py`).
   - Done when: `uv run python examples/tutorial/tutorial.py` exits 0 and the notebook renders correctly in `marimo edit` (LaTeX and figures).
 
-- [ ] S3: Install and CI. Satisfies R6.
+- [x] S3: Install and CI. Satisfies R6.
   - `pyproject.toml`: `readme`, `[project.urls]`.
   - `justfile`: standalone `examples` recipe running all example scripts and the tutorial. Not part of `setup` or `check`.
   - `.github/workflows/ci.yml`: test matrix 3.11 and 3.14; run the example scripts and tutorial once, on one version.

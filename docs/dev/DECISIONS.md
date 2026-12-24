@@ -96,3 +96,24 @@ Details in `.plans/KET-3.0-visualisation-scope/spec.md` (R8 to R15, D10 to D14).
 - D4: `seed` without `shots` raises `ValueError` rather than being ignored.
 - D5: The plot methods import `ketforge.plot` inside the method body, so `import ketforge` and `Circuit.explain` do not import matplotlib.
 - D6: `plot_run` and `Circuit.plot` take `layout="horizontal"` (default: input, circuit and output side by side, horizontal bars with kets on the y axis) or `"vertical"` (circuit above input and output, which share one probability axis). `plot_counts` shows every basis state, zero when unobserved, and basis labels are kets.
+
+## DEC-013: Documentation split by reader (2026-12-24, KET-4.0)
+
+- D1: `README.md`, `docs/usage.md` and `docs/ARCHITECTURE.md` are for users; `CONTRIBUTING.md` and `docs/dev/` are for developers.
+- D2: `LAYERS.md` is merged into `ARCHITECTURE.md`, which stays outside `docs/dev/` because users of an educational simulator read it too.
+- D3: `ARCHITECTURE.md` describes the system as it is. Reasons belong in this file, deferred work in `BACKLOG.md`, and API detail in `usage.md`.
+- D4: `IMPLEMENTATION_PLAN.md` is renamed `docs/dev/ROADMAP.md`; `DECISIONS.md` and `BACKLOG.md` move to `docs/dev/`. Earlier entries keep their old paths and section numbers.
+
+## DEC-014: Python 3.11 minimum (2026-12-24, KET-4.0)
+
+`requires-python` is `>=3.11`, up from 3.10. On 3.10 the type stubs failed to check (`typing.Self`) and an older matplotlib rendered different example figures.
+
+## DEC-015: Founding choices (recorded 2026-12-24)
+
+Choices made in the initial architecture, moved here from it.
+
+- D1: A pure-state, state-vector simulator with direct amplitude updates, for correctness that is easy to understand and check.
+- D2: The core is a separate crate without PyO3, so the compiler enforces the boundary and it can be tested with `cargo test`.
+- D3: No Protobuf or other wire format: both languages ship together in one process, so schema evolution and conversion add work without benefit.
+- D4: One monorepo.
+- D5: Little-endian qubit order and qubit 0 rightmost, to match Qiskit, which the tests compare against.

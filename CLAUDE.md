@@ -1,13 +1,13 @@
 # KetForge
 
-Educational quantum-circuit state-vector simulator: a Rust core used through a Python interface. Read `docs/ARCHITECTURE.md` and `docs/IMPLEMENTATION_PLAN.md` before changing anything.
+Educational quantum-circuit state-vector simulator: a Rust core used through a Python interface. Read `docs/ARCHITECTURE.md` and `docs/dev/ROADMAP.md` before changing anything.
 
 ## Working rules
 
 - Work on one work package at a time. Do not build features from later milestones.
 - Design before code: agree the concept, the smallest change, alternatives and tests first.
 - After planning, write the tests for each step and get them agreed before implementing; tests are the first phase of completing a step, not a separate step in the plan. Bug and CI fixes may go ahead without prior agreement, unless they need a design change.
-- Treat agreed decisions as defaults to test, not reasons to defend them. Before writing or keeping any code, ask "is this the best way?" If something fails the sniff test (awkward call sites, forced imports, odd naming, inconsistent API), raise it with a concrete alternative instead of replying that it was already decided. Do not change the agreed architecture silently; record non-obvious decisions and changes in `docs/DECISIONS.md`.
+- Treat agreed decisions as defaults to test, not reasons to defend them. Before writing or keeping any code, ask "is this the best way?" If something fails the sniff test (awkward call sites, forced imports, odd naming, inconsistent API), raise it with a concrete alternative instead of replying that it was already decided. Do not change the agreed architecture silently; record non-obvious decisions and changes in `docs/dev/DECISIONS.md`.
 - Prefer `match` statements over multi-branch `if`/`elif`/`else` dispatch chains; keep simple binary `if`/`else`.
 
 ## Where things go
@@ -19,11 +19,12 @@ Each fact has one home; link to it by ID instead of restating it. Plan IDs are w
 | Requirements, design, decisions and non-goals for the current work package | `.plans/<id>/spec.md` |
 | Steps and their status | `.plans/<id>/plan.md` |
 | Deviations and open questions during the current package | `.plans/<id>/log.md` |
-| Decisions that outlive the package (`DEC-nnn`, append-only) | `docs/DECISIONS.md` |
-| Deferred or future work (`BL-nnn`, needs a trigger and milestone) | `docs/BACKLOG.md` |
-| Target design of the whole system | `docs/ARCHITECTURE.md` |
-| Milestones and work packages | `docs/IMPLEMENTATION_PLAN.md` |
-| What each layer does | `docs/LAYERS.md` |
+| Decisions that outlive the package (`DEC-nnn`, append-only) | `docs/dev/DECISIONS.md` |
+| Deferred or future work (`BL-nnn`, needs a trigger and milestone) | `docs/dev/BACKLOG.md` |
+| How the system works, layer by layer | `docs/ARCHITECTURE.md` |
+| How to use the public API | `docs/usage.md` |
+| How to build, check and contribute | `CONTRIBUTING.md` |
+| Milestones and work packages | `docs/dev/ROADMAP.md` |
 
 Specs list out-of-scope items as one-line non-goals pointing at a `BL-nnn`. Closing a package means moving its remaining follow-ups to the backlog or deleting them.
 - `ketforge-core` must not depend on PyO3 or NumPy.
