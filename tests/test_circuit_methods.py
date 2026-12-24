@@ -74,3 +74,8 @@ def test_plot_methods_without_matplotlib_name_the_extra(monkeypatch: pytest.Monk
 
     with pytest.raises(ImportError, match=r"ketforge\[plot\]"):
         Circuit(1).h(0).plot_circuit()
+
+
+def test_plot_method_passes_layout() -> None:
+    with pytest.raises(ValueError, match="layout"):
+        Circuit(1).h(0).plot(layout="diagonal")  # type: ignore[arg-type]

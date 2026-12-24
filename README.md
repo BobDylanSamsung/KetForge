@@ -12,9 +12,9 @@ Requires [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and [just](
 
 ```sh
 just setup
-uv run python examples/hadamard.py
-uv run python examples/bell.py
-uv run python examples/ghz.py
+uv run python examples/hadamard/hadamard.py
+uv run python examples/bell/bell.py
+uv run python examples/ghz/ghz.py
 ```
 
 ```python
@@ -76,15 +76,15 @@ ax.figure.savefig("bell.svg")
 
 The same figure is one method away on any circuit: `circuit.plot_circuit()`. For the state after the circuit, `circuit.plot_state(initial_state=None)` draws the output bars and `circuit.plot_sample(shots, seed=None)` draws sampled counts. `circuit.explain()` is `explain(circuit)`. The module functions stay available.
 
-`circuit.plot(...)` draws everything in one figure: the circuit on top, then the output state (with the input state beside it when you pass `initial_state`), then counts when you pass `shots`, and the explanation text at the bottom when you pass `explain=True`.
+`circuit.plot(...)` draws everything in one figure. By default (`layout="horizontal"`) the circuit sits between the input state on the left (only when you pass `initial_state`) and the output state on the right, so it reads input → circuit → output; `layout="vertical"` stacks the circuit above the two states instead, joined on one probability axis. Counts follow below when you pass `shots`, and the explanation text at the bottom when you pass `explain=True`.
 
 ```python
 Circuit(2).h(0).cx(0, 1).plot(initial_state=[0, 1, 0, 0], shots=1000, seed=7, explain=True)
 ```
 
-Starting from `|01⟩` the Bell circuit gives `(|00⟩ − |11⟩)/√2`; the input panel and the dark `11` bar (phase π) show what a probability-only plot would hide. `seed` needs `shots`.
+Starting from `|01⟩` the Bell circuit gives `(|00⟩ − |11⟩)/√2`; the input panel and the dark `|11⟩` bar (phase π) show what a probability-only plot would hide. `seed` needs `shots`.
 
-`plot_state(state)` draws a `StateVector` (or any array of amplitudes) as bars: height is the probability, colour is the phase (a cyclic colormap, with a colourbar), and labels are little-endian bitstrings. `plot_counts(counts)` draws the dictionary from `state.sample(...)` in ascending key order. All three take an optional `ax` and return it. `examples/bell.py` draws the circuit, the state and the counts of a Bell pair; each example writes its figures to `out/`.
+`plot_state(state)` draws a `StateVector` (or any array of amplitudes) as bars: height is the probability, colour is the phase (a cyclic colormap, with a colourbar), and labels are little-endian kets (`|01⟩`: qubit 0 set). `plot_counts(counts)` draws the dictionary from `state.sample(...)` for every basis state in ascending order, with zero for outcomes that did not occur. All three take an optional `ax` and return it. `examples/bell/` draws the circuit, the state and the counts of a Bell pair; each example lives in its own folder under `examples/`, with its figures and a README showing the output.
 
 ## Explaining a circuit
 
@@ -148,7 +148,7 @@ crates/ketforge-core/   Rust simulation core (no Python dependency)
 crates/ketforge-py/     PyO3 bindings that expose the core to Python
 python/ketforge/        Python package, type stubs and user-facing API
 tests/                  Python tests: analytical and Qiskit references
-examples/               runnable scripts; figures are written to out/
+examples/               one folder per example: script, figures and a README of its output
 docs/                   architecture, implementation plan and layer guide
 justfile                one-command setup, checks and fixes
 ```

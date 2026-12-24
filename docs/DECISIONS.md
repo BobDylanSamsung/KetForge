@@ -95,3 +95,4 @@ Details in `.plans/KET-3.0-visualisation-scope/spec.md` (R8 to R15, D10 to D14).
 - D3: `plot.plot_run(circuit, *, initial_state=None, shots=None, seed=None, explain=False) -> Figure` draws the circuit, the output state (with an input state beside it when `initial_state` is given), counts when `shots` is given and the explanation text when `explain` is true, with one shared phase colourbar.
 - D4: `seed` without `shots` raises `ValueError` rather than being ignored.
 - D5: The plot methods import `ketforge.plot` inside the method body, so `import ketforge` and `Circuit.explain` do not import matplotlib.
+- D6: `plot_run` and `Circuit.plot` take `layout="horizontal"` (default: input, circuit and output side by side, horizontal bars with kets on the y axis) or `"vertical"` (circuit above input and output, which share one probability axis). `plot_counts` shows every basis state, zero when unobserved, and basis labels are kets.

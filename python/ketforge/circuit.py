@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy.typing as npt
 
@@ -69,10 +69,16 @@ class Circuit(_ketforge.Circuit):
         shots: int | None = None,
         seed: int | None = None,
         explain: bool = False,
+        layout: Literal["horizontal", "vertical"] = "horizontal",
     ) -> Figure:
         """Plots the circuit with its input and output states, and optionally counts and text."""
         from ketforge import plot
 
         return plot.plot_run(
-            self, initial_state=initial_state, shots=shots, seed=seed, explain=explain
+            self,
+            initial_state=initial_state,
+            shots=shots,
+            seed=seed,
+            explain=explain,
+            layout=layout,
         )

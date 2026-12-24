@@ -7,6 +7,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from matplotlib.container import BarContainer
 from matplotlib.figure import Figure
 
 from ketforge import Circuit, StateVector
@@ -67,6 +68,17 @@ def _bar_heights(ax: matplotlib.axes.Axes) -> list[float]:
     return [bar.get_height() for bar in ax.containers[0]]
 
 
+def _bar_values(ax: matplotlib.axes.Axes) -> list[float]:
+    container = ax.containers[0]
+    assert isinstance(container, BarContainer)
+    horizontal = container.orientation == "horizontal"
+    return [bar.get_width() if horizontal else bar.get_height() for bar in container]
+
+
+def _is_circuit_panel(ax: matplotlib.axes.Axes) -> bool:
+    return any(line.get_gid() == "wire" for line in ax.lines)
+
+
 def _tick_labels(ax: matplotlib.axes.Axes) -> list[str]:
     return [label.get_text() for label in ax.get_xticklabels()]
 
@@ -96,7 +108,7 @@ def test_plot_state_labels_are_little_endian() -> None:
     ax = plot_state(Circuit(2).x(0).run())  # |01>: qubit 0 set, rightmost bit
 
     heights = _bar_heights(ax)
-    assert _tick_labels(ax)[heights.index(max(heights))] == "01"
+    assert _tick_labels(ax)[heights.index(max(heights))] == "|01⟩"
 
 
 def test_plot_state_rejects_a_length_that_is_not_a_power_of_two() -> None:
@@ -104,11 +116,16 @@ def test_plot_state_rejects_a_length_that_is_not_a_power_of_two() -> None:
         plot_state([1, 0, 0])
 
 
-def test_plot_counts_sorts_keys_and_uses_counts_as_heights() -> None:
+def test_plot_counts_shows_every_basis_state_in_order() -> None:
     ax = plot_counts({"11": 3, "00": 5})
 
-    assert _tick_labels(ax) == ["00", "11"]
-    assert _bar_heights(ax) == [5, 3]
+    assert _tick_labels(ax) == ["|00⟩", "|01⟩", "|10⟩", "|11⟩"]
+    assert _bar_heights(ax) == [5, 0, 0, 3]
+
+
+def test_plot_counts_rejects_keys_of_unequal_length() -> None:
+    with pytest.raises(ValueError, match="equal length"):
+        plot_counts({"0": 1, "11": 2})
 
 
 def _panel(figure: matplotlib.figure.Figure, title: str) -> matplotlib.axes.Axes:
@@ -133,9 +150,9 @@ def test_plot_run_adds_an_input_panel_for_an_initial_state() -> None:
     figure = plot_run(circuit, initial_state=[0, 1, 0, 0])
 
     assert _panel_titles(figure) == ["input", "output"]
-    np.testing.assert_allclose(_bar_heights(_panel(figure, "input")), [0, 1, 0, 0])
+    np.testing.assert_allclose(_bar_values(_panel(figure, "input")), [0, 1, 0, 0])
     expected = np.abs(np.asarray(circuit.run(initial_state=[0, 1, 0, 0]))) ** 2
-    np.testing.assert_allclose(_bar_heights(_panel(figure, "output")), expected, atol=1e-12)
+    np.testing.assert_allclose(_bar_values(_panel(figure, "output")), expected, atol=1e-12)
 
 
 def test_plot_run_adds_a_counts_panel_for_shots() -> None:
@@ -156,3 +173,29 @@ def test_plot_run_explanation_panel_is_the_explain_text() -> None:
 def test_plot_run_rejects_seed_without_shots() -> None:
     with pytest.raises(ValueError, match="seed"):
         plot_run(Circuit(1).h(0), seed=1)
+
+
+def test_plot_run_horizontal_puts_the_circuit_between_input_and_output() -> None:
+    figure = plot_run(Circuit(2).h(0).cx(0, 1), initial_state=[0, 1, 0, 0], layout="horizontal")
+
+    input_ax, output_ax = _panel(figure, "input"), _panel(figure, "output")
+    circuit_ax = next(ax for ax in figure.axes if _is_circuit_panel(ax))
+    assert input_ax.get_position().x0 < circuit_ax.get_position().x0 < output_ax.get_position().x0
+    assert [label.get_text() for label in input_ax.get_yticklabels()][0] == "|00⟩"
+
+
+def test_plot_run_vertical_stacks_and_joins_the_state_panels() -> None:
+    figure = plot_run(Circuit(2).h(0).cx(0, 1), initial_state=[0, 1, 0, 0], layout="vertical")
+
+    input_ax, output_ax = _panel(figure, "input"), _panel(figure, "output")
+    circuit_ax = next(ax for ax in figure.axes if _is_circuit_panel(ax))
+    assert circuit_ax.get_position().y0 > input_ax.get_position().y1
+    assert input_ax.get_position().x0 < output_ax.get_position().x0
+    assert input_ax.get_shared_y_axes().joined(input_ax, output_ax)
+    assert output_ax.get_ylabel() == ""
+    assert not any(label.get_visible() for label in output_ax.get_yticklabels())
+
+
+def test_plot_run_rejects_an_unknown_layout() -> None:
+    with pytest.raises(ValueError, match="layout"):
+        plot_run(Circuit(1).h(0), layout="diagonal")  # type: ignore[arg-type]

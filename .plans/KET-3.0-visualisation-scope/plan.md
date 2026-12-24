@@ -168,3 +168,19 @@ The scoping commit predates KET-2.1 and KET-2.2. Rebasing renumbered its IDs (vi
     - `examples/bell.py`: also write `bell_run.png` from `circuit.plot(shots=1000, seed=7, explain=True)` (still one example file).
   - **Gotchas:** inside `Circuit` the method `explain` and the function share a name, so alias the import. `plot_state` keeps exactly one colourbar per standalone call; `plot_run` passes `colorbar=False` and adds one shared bar. Check layout by rendering a default Bell figure, one with `initial_state=[0, 1, 0, 0]` + `shots` + `explain=True`, and a 4-qubit circuit with `explain=True`.
   - **Done when:** `just check` passes, the rendered figures look right, and `uv run python examples/bell.py <dir>` writes `bell_circuit.svg`, `bell_state.png`, `bell_counts.png` and `bell_run.png`.
+
+### Rework after S6: plot layout (2026-12-24)
+
+Satisfies R6, R6a, R12, R16 (spec D15). Tests first.
+
+- **Tests:**
+  - `tests/test_plot.py`:
+    - `test_plot_state_labels_are_little_endian` and the counts tests expect kets (`|01⟩`); `test_plot_counts_shows_every_basis_state_in_order` (zero counts for unobserved states) and `test_plot_counts_rejects_keys_of_unequal_length` replace the sorted-keys test.
+    - `test_plot_run_horizontal_puts_the_circuit_between_input_and_output`: panel `x0` order input < circuit < output, and the input's y tick labels are kets. Catches a stacked or swapped layout (R12).
+    - `test_plot_run_vertical_stacks_and_joins_the_state_panels`: circuit above input and output, input left of output, y axes shared, the output has no y label and no tick labels. Catches the repeated axis (R12).
+    - `test_plot_run_rejects_an_unknown_layout`: `ValueError` (R16).
+    - Existing `plot_run` tests read bar sizes through a helper that handles both orientations.
+  - `tests/test_circuit_methods.py`: `test_plot_method_passes_layout`: `Circuit(1).h(0).plot(layout="diagonal")` raises `ValueError`.
+- **Python:** `plot._draw_state(ax, state, *, horizontal=False)` (barh, y ticks, inverted axis); `plot_run(..., layout="horizontal")`; `Circuit.plot(..., layout=...)` passes it through; `draw.layout` imported as `circuit_layout` in `plot.py` to free the name.
+- **Docs:** README layout paragraph, `DEC-012` D6.
+- **Done when:** `just check` passes and the renders (default, vertical, 4 qubits with `explain`) look right.

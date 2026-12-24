@@ -1,6 +1,6 @@
 """Bell state from a Hadamard and a CNOT.
 
-Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png to out/.
+Writes bell_circuit.svg, bell_state.png, bell_counts.png and bell_run.png next to this script.
 The figures need the plotting extra: pip install 'ketforge[plot]'.
 """
 
@@ -27,8 +27,7 @@ show(state)
 print()
 print(explain(circuit))
 
-output_dir = Path("out")
-output_dir.mkdir(exist_ok=True)
+output_dir = Path(__file__).parent
 figures = {
     "bell_circuit.svg": plot_circuit(circuit),
     "bell_state.png": plot_state(state),

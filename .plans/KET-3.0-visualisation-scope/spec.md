@@ -26,7 +26,7 @@ These requirements belong to the Milestone 3 packages; this package records them
 - R3: `circuit.run_steps(*, initial_state=None)` shall return a list of k+1 `StateVector`s: the initial state and the state after each of the k operations, computed in one core call. `initial_state` is accepted and validated exactly as in `circuit.run`. If n exceeds `MAX_STEP_QUBITS` (12), it shall raise `ValueError` naming the limit.
 - R4: `ketforge.explain(circuit, *, initial_state=None)` shall give, for each step, the gate matrix; the full-system operator in factored form (qubit n−1 leftmost: `I ⊗ H ⊗ I`; one control, e.g. `cx(0, 1)`: `I ⊗ |0⟩⟨0| + X ⊗ |1⟩⟨1|`; several controls: `I − P + P_G`, where `P` puts `|1⟩⟨1|` on every control); the dense operator when n ≤ `MAX_OPERATOR_QUBITS` (4); and the states before and after in ket notation. Each step opens with the call that recreates the operation (`x(1, controls=[0])`) and a one-line description. The result is readable as plain text (`str`) and as LaTeX (`latex()`, `_repr_latex_`).
 - R5: For every step, the explained operator applied to ψ_k shall equal ψ_{k+1} within `1e-12`.
-- R6: `ketforge.plot.plot_state(state, ax=None)` shall take a `StateVector` (or any array NumPy converts to `complex128`) and draw probabilities as bars, with phase as a cyclic colour and little-endian basis labels.
+- R6: `ketforge.plot.plot_state(state, ax=None)` shall take a `StateVector` (or any array NumPy converts to `complex128`) and draw probabilities as bars, with phase as a cyclic colour and little-endian basis labels written as kets (`|01⟩`).
 - R6a: `ketforge.plot.plot_counts(counts, ax=None)` shall draw the `dict[str, int]` returned by `StateVector.sample` as bars in ascending key order, labelled with the keys unchanged.
 - R6b: matplotlib is the optional extra `ketforge[plot]`; if it is missing, `ketforge.plot` raises `ImportError` naming the extra.
 - R7: Formatting shall show 0, ±1, ±i, ±1/2, ±1/√2, ±√3/2 and π-fractions of angles exactly; any other value is rounded to a `decimals` argument.
@@ -34,10 +34,11 @@ These requirements belong to the Milestone 3 packages; this package records them
 - R9: `Circuit.plot_circuit(ax=None)` shall draw the circuit as `plot.plot_circuit` does.
 - R10: `Circuit.plot_state(*, initial_state=None, ax=None)` shall plot the state after running the circuit from `initial_state` (default `|0…0⟩`).
 - R11: `Circuit.plot_sample(shots, *, seed=None, initial_state=None, ax=None)` shall plot the counts of `circuit.run(initial_state=…).sample(shots, seed=seed)`; the same seed gives the same figure.
-- R12: `Circuit.plot(*, initial_state=None, shots=None, seed=None, explain=False)` shall return one `Figure` with, top to bottom: the circuit; the output state, preceded side by side by the input state when `initial_state` is given; the counts when `shots` is given; the explanation text when `explain` is true. The state panels share one colourbar and the panels do not overlap.
+- R12: `Circuit.plot(*, initial_state=None, shots=None, seed=None, explain=False, layout="horizontal")` shall return one `Figure`. With `layout="horizontal"` the circuit sits between the input state (left, only when `initial_state` is given) and the output state (right), both as horizontal bars with kets on the y axis, so it reads input → circuit → output. With `layout="vertical"` the circuit is on top and the input and output states are below it, joined on one probability axis with no repeated axis title or values. In both layouts the counts (when `shots` is given) and the explanation text (when `explain` is true) follow below, the state panels share one colourbar and the panels do not overlap.
 - R13: When `explain` is true, the explanation panel shall contain exactly `str(explain(circuit, initial_state=initial_state))`, so the `MAX_STEP_QUBITS` limit applies.
 - R14: If `seed` is given without `shots`, then `Circuit.plot` shall raise `ValueError`.
 - R15: `import ketforge` and `Circuit.explain` shall not import matplotlib; the plot methods shall raise the existing `ImportError` naming `ketforge[plot]` when it is missing.
+- R16: If `layout` is neither `"horizontal"` nor `"vertical"`, then `Circuit.plot` shall raise `ValueError`.
 
 ## Decisions
 
@@ -55,6 +56,7 @@ These requirements belong to the Milestone 3 packages; this package records them
 - D12: Chose `plot.plot_run(circuit, …) -> Figure` as the implementation with `Circuit.plot` as its wrapper, so the figure is testable without the method and `circuit.py` stays free of matplotlib.
 - D13: Chose to raise on `seed` without `shots` over ignoring it, so a typo cannot pass as a seeded run.
 - D14: Chose lazy `ketforge.plot` imports inside the methods over a top-level import, so `import ketforge` stays NumPy-only.
+- D15: Chose a `layout` flag (`"horizontal"` default, `"vertical"`) over one fixed layout, because it only moves panels and keeps the return type and contents fixed; the horizontal default reads as a transformation and puts kets on the y axis, which avoids crowded labels. Chose to join the vertical layout's two state panels on one y axis over repeating the axis.
 
 ## Design
 

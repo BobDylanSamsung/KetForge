@@ -50,3 +50,10 @@
 - `plot_run` layout (overlap, shared colourbar, tall explanation panels) is checked by rendering only; tests find panels by title.
 - Follow-ups: `BL-007` to `BL-011` and `BL-013` stay open; `BL-014` is closed by `DEC-012`. The root `bell.svg` committed earlier is a stray generated file and can be removed.
 - All steps S1 to S6 are done; Milestone 3 acceptance holds (Bell circuit as text and SVG, explained, plotted from `examples/bell.py`, operators agree with the simulator).
+
+## 2026-12-24: plot layout rework (spec D15)
+
+- `plot_counts` now shows every basis state (zero when unobserved) and basis labels are kets; empty counts or keys of unequal length raise `ValueError`.
+- `plot_run` and `Circuit.plot` take `layout="horizontal"` (default) or `"vertical"`; the vertical layout joins input and output on one probability axis. `draw.layout` is imported as `circuit_layout` in `plot.py` because the new parameter shadows the name.
+- The explanation width now allows for the shared colourbar, which otherwise clipped wide matrices.
+- With `explain=True` a wide text block widens the figure, so the top panels spread out; only checked by rendering.

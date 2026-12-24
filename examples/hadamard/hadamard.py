@@ -1,7 +1,8 @@
 """Hadamard circuits and the state vector they produce.
 
-Also writes out/hadamard_run.png, the three-qubit circuit run from (|000> + i|111>)/sqrt(2) with
-its explanation; the figure needs the plotting extra: pip install 'ketforge[plot]'.
+Also writes hadamard_run.png, the three-qubit circuit run from
+(|000> + i|111>)/sqrt(2) with its explanation. The figure needs the plotting extra:
+pip install 'ketforge[plot]'.
 """
 
 from pathlib import Path
@@ -30,8 +31,7 @@ try:
 except IndexError as error:
     print(f"h(3) on 3 qubits fails immediately: {error}")
 
-output_dir = Path("out")
-output_dir.mkdir(exist_ok=True)
+output_dir = Path(__file__).parent
 amplitude = 2**-0.5
 initial_state = [amplitude, 0, 0, 0, 0, 0, 0, 1j * amplitude]
 three_qubits.plot(initial_state=initial_state, explain=True).savefig(
